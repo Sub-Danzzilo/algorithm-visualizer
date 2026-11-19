@@ -1,0 +1,222 @@
+# =====================================================================
+# algorithms/sorting.py — Lima algoritma sorting konkret
+# =====================================================================
+"""Implementasi lima algoritma sorting berbasis generator event.
+
+Semua kelas mewarisi :class:`SortingAlgorithm` dan mengubah list ``data``
+secara in-place. Event yang di-yield mengikuti kontrak di AGENTS.md bagian 4.
+"""
+
+from typing import Generator
+
+from .base import SortingAlgorithm
+
+
+class BubbleSort(SortingAlgorithm):
+    """Bubble Sort: bandingkan pasangan bersebelahan dan tukar bila terbalik.
+
+    Kompleksitas waktu O(n^2) pada kasus rata-rata dan terburuk, O(n) bila
+    data sudah terurut karena pass berhenti saat tidak ada pertukaran.
+    Event ``compare`` dihasilkan sebelum setiap perbandingan, ``swap`` setelah
+    pertukaran, dan ``sorted`` untuk indeks yang sudah final di kanan.
+    """
+
+    def __init__(self) -> None:
+        """Beri nama algoritma untuk ditampilkan di UI."""
+        super().__init__("Bubble Sort")
+
+    def run(self, data: list) -> Generator[tuple, None, None]:
+        """Jalankan Bubble Sort dan hasilkan event langkah demi langkah."""
+        self.reset_stats()
+        length = len(data)
+        for outer in range(length - 1):
+            swapped = False
+            for inner in range(length - 1 - outer):
+                self._count_comparison()
+                yield self._event(("compare", inner, inner + 1))
+                if data[inner] > data[inner + 1]:
+                    self._swap(data, inner, inner + 1)
+                    yield self._event(("swap", inner, inner + 1))
+                    swapped = True
+            yield self._event(("sorted", length - 1 - outer))
+            if not swapped:
+                # Sisa elemen sudah terurut; tandai semuanya lalu berhenti.
+                for index in range(length - 2 - outer, -1, -1):
+                    yield self._event(("sorted", index))
+                break
+        yield self._event(("done",))
+
+
+class SelectionSort(SortingAlgorithm):
+    """Selection Sort: cari nilai minimum di sisa array lalu tukar ke depan.
+
+    Kompleksitas waktu O(n^2) untuk semua kasus, tetapi jumlah pertukaran
+    paling sedikit di antara algoritma O(n^2). Event ``compare`` dihasilkan
+    saat membandingkan kandidat minimum, ``swap`` saat menukar ke posisi depan,
+    dan ``sorted`` untuk indeks yang sudah final.
+    """
+
+    def __init__(self) -> None:
+        """Beri nama algoritma untuk ditampilkan di UI."""
+        super().__init__("Selection Sort")
+
+    def run(self, data: list) -> Generator[tuple, None, None]:
+        """Jalankan Selection Sort dan hasilkan event langkah demi langkah."""
+        self.reset_stats()
+        length = len(data)
+        for outer in range(length - 1):
+            minimum = outer
+            for inner in range(outer + 1, length):
+                self._count_comparison()
+                yield self._event(("compare", minimum, inner))
+                if data[inner] < data[minimum]:
+                    minimum = inner
+            if minimum != outer:
+                self._swap(data, outer, minimum)
+                yield self._event(("swap", outer, minimum))
+            yield self._event(("sorted", outer))
+        if length > 0:
+            yield self._event(("sorted", length - 1))
+        yield self._event(("done",))
+
+
+class InsertionSort(SortingAlgorithm):
+    """Insertion Sort: sisipkan elemen ke bagian kiri yang sudah terurut.
+
+    Implementasi memakai pertukaran bertetangga agar setiap perpindahan tetap
+    terlihat sebagai event ``swap``. Kompleksitas waktu O(n^2) pada kasus
+    rata-rata/terburuk dan O(n) untuk data yang sudah terurut.
+    """
+
+    def __init__(self) -> None:
+        """Beri nama algoritma untuk ditampilkan di UI."""
+        super().__init__("Insertion Sort")
+
+    def run(self, data: list) -> Generator[tuple, None, None]:
+        """Jalankan Insertion Sort dan hasilkan event langkah demi langkah."""
+        self.reset_stats()
+        for current in range(1, len(data)):
+            position = current
+            while position > 0:
+                self._count_comparison()
+                yield self._event(("compare", position - 1, position))
+                if data[position - 1] <= data[position]:
+                    break
+                self._swap(data, position - 1, position)
+                yield self._event(("swap", position - 1, position))
+                position -= 1
+        yield self._event(("done",))
+
+
+class MergeSort(SortingAlgorithm):
+    """Merge Sort: bagi data menjadi dua bagian, urutkan, lalu gabungkan.
+
+    Kompleksitas waktu O(n log n) pada semua kasus dengan kebutuhan memori
+    tambahan O(n). Karena penggabungan menimpa nilai pada list asli, event yang
+    dihasilkan adalah ``overwrite`` (bukan ``swap``), didahului ``compare``.
+    """
+
+    def __init__(self) -> None:
+        """Beri nama algoritma untuk ditampilkan di UI."""
+        super().__init__("Merge Sort")
+
+    def __merge(
+        self,
+        data: list,
+        left: int,
+        middle: int,
+        right: int,
+    ) -> Generator[tuple, None, None]:
+        """Gabungkan dua bagian terurut ``data[left..middle]`` dan ``data[middle+1..right]``."""
+        left_part = data[left:middle + 1]
+        right_part = data[middle + 1:right + 1]
+        left_index = 0
+        right_index = 0
+        target = left
+        while left_index < len(left_part) and right_index < len(right_part):
+            self._count_comparison()
+            yield self._event(("compare", left + left_index, middle + 1 + right_index))
+            if left_part[left_index] <= right_part[right_index]:
+                value = left_part[left_index]
+                left_index += 1
+            else:
+                value = right_part[right_index]
+                right_index += 1
+            data[target] = value
+            yield self._event(("overwrite", target, value))
+            target += 1
+        while left_index < len(left_part):
+            data[target] = left_part[left_index]
+            yield self._event(("overwrite", target, data[target]))
+            left_index += 1
+            target += 1
+        while right_index < len(right_part):
+            data[target] = right_part[right_index]
+            yield self._event(("overwrite", target, data[target]))
+            right_index += 1
+            target += 1
+
+    def run(self, data: list) -> Generator[tuple, None, None]:
+        """Jalankan Merge Sort rekursif dan hasilkan event langkah demi langkah."""
+        self.reset_stats()
+
+        def sort_range(left: int, right: int) -> Generator[tuple, None, None]:
+            """Urutkan potongan data secara rekursif memakai ``yield from``."""
+            if left >= right:
+                return
+            middle = (left + right) // 2
+            yield from sort_range(left, middle)
+            yield from sort_range(middle + 1, right)
+            yield from self.__merge(data, left, middle, right)
+
+        yield from sort_range(0, len(data) - 1)
+        for index in range(len(data)):
+            yield self._event(("sorted", index))
+        yield self._event(("done",))
+
+
+class QuickSort(SortingAlgorithm):
+    """Quick Sort: partisi di sekitar pivot lalu urutkan kedua sisi.
+
+    Pivot adalah elemen terakhir dengan skema Lomuto. Kompleksitas waktu
+    rata-rata O(n log n), terburuk O(n^2) bila pivot selalu menjadi nilai
+    ekstrem. Event ``compare`` dihasilkan saat membandingkan dengan pivot,
+    ``swap`` saat memindahkan elemen, dan ``sorted`` saat pivot final.
+    """
+
+    def __init__(self) -> None:
+        """Beri nama algoritma untuk ditampilkan di UI."""
+        super().__init__("Quick Sort")
+
+    def __partition(self, data: list, low: int, high: int) -> Generator[tuple, None, int]:
+        """Partisi ``data[low..high]`` dan kembalikan indeks akhir pivot."""
+        pivot = data[high]
+        boundary = low
+        for scanner in range(low, high):
+            self._count_comparison()
+            yield self._event(("compare", scanner, high))
+            if data[scanner] < pivot:
+                if boundary != scanner:
+                    self._swap(data, boundary, scanner)
+                    yield self._event(("swap", boundary, scanner))
+                boundary += 1
+        if boundary != high:
+            self._swap(data, boundary, high)
+            yield self._event(("swap", boundary, high))
+        return boundary
+
+    def run(self, data: list) -> Generator[tuple, None, None]:
+        """Jalankan Quick Sort rekursif dan hasilkan event langkah demi langkah."""
+        self.reset_stats()
+
+        def sort_range(low: int, high: int) -> Generator[tuple, None, None]:
+            """Urutkan potongan data secara rekursif memakai ``yield from``."""
+            if low >= high:
+                return
+            pivot_index = yield from self.__partition(data, low, high)
+            yield self._event(("sorted", pivot_index))
+            yield from sort_range(low, pivot_index - 1)
+            yield from sort_range(pivot_index + 1, high)
+
+        yield from sort_range(0, len(data) - 1)
+        yield self._event(("done",))

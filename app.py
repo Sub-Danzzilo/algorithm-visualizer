@@ -1,0 +1,562 @@
+# =====================================================================
+# app.py — Kelas App (jendela utama dan penghubung semua komponen)
+# =====================================================================
+"""Jendela utama aplikasi dan penghubung UI, algoritma, serta layanan."""
+
+import random
+import time
+import tkinter as tk
+from tkinter import filedialog, messagebox, ttk
+
+from algorithms import PATHFINDING_ALGORITHMS, SORTING_ALGORITHMS
+from algorithms.base import Algorithm, SortingAlgorithm
+from models.grid import Grid
+from services import RaceController, StatsManager, StatsManagerError
+from ui import Visualizer
+
+
+class App:
+    """Menyusun toolbar, canvas, serta mengatur alur animasi dan statistik."""
+
+    def __init__(self) -> None:
+        """Siapkan jendela utama dan seluruh state aplikasi."""
+        self.__root = tk.Tk()
+        self.__stats = StatsManager()
+        self.__mode = "Sorting"
+        self.__data: list[int] = []
+        self.__grid = self.__prepare_grid()
+        self.__race: RaceController | None = None
+        self.__running = False
+        self.__placing: str | None = None
+        self.__canvas = tk.Canvas(
+            self.__root,
+            bg="#FFFFFF",
+            width=1000,
+            height=440,
+            highlightthickness=1,
+            highlightbackground="#CBD5E1",
+        )
+        self.__visualizer = Visualizer(self.__canvas, self.__root)
+        self.__current_algo: Algorithm = SORTING_ALGORITHMS["Bubble Sort"]()
+
+    def run_app(self) -> None:
+        """Bangun antarmuka, siapkan data awal, lalu jalankan mainloop."""
+        self.__build_ui()
+        self.__prepare_data()
+        self.__refresh_algorithm_choices()
+        # Selesaikan layout agar ukuran canvas yang dipakai menggambar sudah akurat.
+        self.__root.update_idletasks()
+        self.__refresh_view()
+        self.__update_stats_label()
+        self.__update_buttons()
+        self.__update_hint()
+        self.__root.mainloop()
+
+    # ------------------------------------------------------------------
+    # Penyusunan antarmuka
+    # ------------------------------------------------------------------
+    def __build_ui(self) -> None:
+        """Susun toolbar, canvas besar, dan label statistik."""
+        self.__root.title("Algorithm Visualizer")
+        self.__root.geometry("1040x680")
+        self.__root.minsize(920, 620)
+        self.__root.configure(bg="#EEF2F7")
+
+        toolbar = tk.Frame(self.__root, bg="#EEF2F7")
+        toolbar.pack(fill=tk.X, padx=10, pady=(10, 4))
+
+        tk.Label(toolbar, text="Mode", bg="#EEF2F7").pack(side=tk.LEFT)
+        self.__mode_var = tk.StringVar(value="Sorting")
+        self.__mode_combo = ttk.Combobox(
+            toolbar,
+            textvariable=self.__mode_var,
+            state="readonly",
+            width=12,
+            values=["Sorting", "Pathfinding"],
+        )
+        self.__mode_combo.pack(side=tk.LEFT, padx=(4, 12))
+        self.__mode_combo.bind("<<ComboboxSelected>>", self.__on_mode_change)
+
+        tk.Label(toolbar, text="Algoritma", bg="#EEF2F7").pack(side=tk.LEFT)
+        self.__algo_var = tk.StringVar()
+        self.__algo_combo = ttk.Combobox(
+            toolbar,
+            textvariable=self.__algo_var,
+            state="readonly",
+            width=17,
+        )
+        self.__algo_combo.pack(side=tk.LEFT, padx=(4, 12))
+        self.__algo_combo.bind("<<ComboboxSelected>>", self.__on_select_algorithm)
+
+        self.__btn_start = ttk.Button(toolbar, text="Start", command=self.__on_start)
+        self.__btn_start.pack(side=tk.LEFT, padx=2)
+        self.__btn_pause = ttk.Button(toolbar, text="Pause", command=self.__on_pause)
+        self.__btn_pause.pack(side=tk.LEFT, padx=2)
+        self.__btn_reset = ttk.Button(toolbar, text="Reset", command=self.__on_reset)
+        self.__btn_reset.pack(side=tk.LEFT, padx=2)
+        self.__btn_shuffle = ttk.Button(toolbar, text="Shuffle", command=self.__on_shuffle)
+        self.__btn_shuffle.pack(side=tk.LEFT, padx=2)
+        self.__btn_race = ttk.Button(toolbar, text="Race", command=self.__on_race)
+        self.__btn_race.pack(side=tk.LEFT, padx=2)
+        self.__btn_export = ttk.Button(toolbar, text="Export CSV", command=self.__on_export)
+        self.__btn_export.pack(side=tk.LEFT, padx=2)
+
+        second_row = tk.Frame(self.__root, bg="#EEF2F7")
+        second_row.pack(fill=tk.X, padx=10, pady=(0, 4))
+        tk.Label(second_row, text="Kecepatan", bg="#EEF2F7").pack(side=tk.LEFT)
+        self.__speed_scale = tk.Scale(
+            second_row,
+            from_=200,
+            to=1,
+            orient=tk.HORIZONTAL,
+            length=170,
+            showvalue=False,
+            bg="#EEF2F7",
+            highlightthickness=0,
+            command=self.__on_speed_change,
+        )
+        self.__speed_scale.set(40)
+        self.__speed_scale.pack(side=tk.LEFT, padx=(4, 12))
+        self.__btn_set_start = ttk.Button(
+            second_row,
+            text="Set Start",
+            command=self.__on_set_start,
+        )
+        self.__btn_set_start.pack(side=tk.LEFT, padx=2)
+        self.__btn_set_end = ttk.Button(
+            second_row,
+            text="Set End",
+            command=self.__on_set_end,
+        )
+        self.__btn_set_end.pack(side=tk.LEFT, padx=2)
+        self.__hint_label = tk.Label(
+            second_row,
+            text="",
+            bg="#EEF2F7",
+            fg="#475569",
+            anchor="e",
+        )
+        self.__hint_label.pack(side=tk.RIGHT)
+
+        self.__canvas.pack(fill=tk.BOTH, expand=True, padx=10, pady=4)
+        self.__canvas.bind("<Button-1>", lambda event: self.__on_canvas_click(event, True))
+        self.__canvas.bind("<Button-3>", lambda event: self.__on_canvas_click(event, False))
+
+        self.__visualizer.set_speed(40)
+        self.__visualizer.set_on_step(self.__on_step)
+        self.__visualizer.set_on_finish(self.__on_finish)
+        self.__canvas.bind("<Configure>", self.__on_canvas_configure)
+
+        status_frame = tk.Frame(self.__root, bg="#EEF2F7")
+        status_frame.pack(fill=tk.X, padx=10, pady=(0, 10))
+        self.__stats_label = tk.Label(
+            status_frame,
+            text="",
+            bg="#EEF2F7",
+            anchor="w",
+            font=("Consolas", 10),
+        )
+        self.__stats_label.pack(side=tk.LEFT)
+
+    # ------------------------------------------------------------------
+    # Data awal
+    # ------------------------------------------------------------------
+    def __prepare_data(self) -> None:
+        """Buat data sorting acak baru."""
+        self.__data = [random.randint(5, 100) for _ in range(30)]
+
+    def __prepare_grid(self) -> Grid:
+        """Buat grid pathfinding baru beserta penanda Start dan End."""
+        grid = Grid(15, 30)
+        grid.set_start(7, 2)
+        grid.set_end(7, 27)
+        return grid
+
+    def __algorithm_registry(self) -> dict:
+        """Kembalikan dictionary nama -> kelas sesuai mode aktif."""
+        if self.__mode == "Sorting":
+            return SORTING_ALGORITHMS
+        return PATHFINDING_ALGORITHMS
+
+    def __refresh_algorithm_choices(self) -> None:
+        """Isi dropdown algoritma sesuai mode dan pilih yang pertama."""
+        registry = self.__algorithm_registry()
+        names = list(registry)
+        self.__algo_combo["values"] = names
+        self.__algo_var.set(names[0])
+        self.__current_algo = registry[names[0]]()
+
+    def __refresh_view(self) -> None:
+        """Gambar ulang tampilan sesuai mode yang aktif."""
+        if self.__mode == "Sorting":
+            self.__visualizer.draw_bars(self.__data)
+        else:
+            self.__visualizer.draw_grid(self.__grid)
+
+    # ------------------------------------------------------------------
+    # Handler pilihan mode dan algoritma
+    # ------------------------------------------------------------------
+    def __on_mode_change(self, event=None) -> None:
+        """Ganti mode Sorting/Pathfinding dan sesuaikan kontrol UI."""
+        if self.__running:
+            self.__mode_var.set(self.__mode)
+            return
+        self.__mode = self.__mode_var.get()
+        self.__placing = None
+        self.__grid.clear_search()
+        self.__refresh_algorithm_choices()
+        self.__refresh_view()
+        self.__update_buttons()
+        self.__update_stats_label()
+        self.__update_hint()
+
+    def __on_select_algorithm(self, event=None) -> None:
+        """Ganti algoritma aktif memakai dictionary registrasi (polimorfik)."""
+        if self.__running:
+            return
+        name = self.__algo_var.get()
+        registry = self.__algorithm_registry()
+        if name not in registry:
+            return
+        self.__current_algo = registry[name]()
+        if self.__mode == "Sorting":
+            self.__visualizer.draw_bars(self.__data)
+        else:
+            self.__grid.clear_search()
+            self.__visualizer.refresh_grid()
+        self.__update_stats_label()
+
+    # ------------------------------------------------------------------
+    # Handler tombol utama
+    # ------------------------------------------------------------------
+    def __on_shuffle(self) -> None:
+        """Acak data sorting atau bersihkan grid pathfinding."""
+        if self.__running:
+            return
+        self.__placing = None
+        if self.__mode == "Sorting":
+            self.__prepare_data()
+            self.__visualizer.draw_bars(self.__data)
+        else:
+            self.__grid = self.__prepare_grid()
+            self.__visualizer.draw_grid(self.__grid)
+        self.__current_algo.reset_stats()
+        self.__update_stats_label()
+        self.__update_hint()
+
+    def __on_start(self) -> None:
+        """Reset statistik, buat generator algoritma, lalu mulai animasi."""
+        if self.__running:
+            return
+        if self.__mode == "Sorting":
+            if len(self.__data) < 2:
+                messagebox.showwarning("Start", "Data terlalu kecil untuk diurutkan.")
+                return
+            self.__visualizer.draw_bars(self.__data)
+            generator = self.__current_algo.run(list(self.__data))
+        else:
+            if self.__grid.get_start() is None or self.__grid.get_end() is None:
+                messagebox.showwarning(
+                    "Start",
+                    "Tempatkan sel Start dan End pada grid terlebih dahulu.",
+                )
+                return
+            self.__grid.clear_search()
+            self.__visualizer.draw_grid(self.__grid)
+            generator = self.__current_algo.run(self.__grid)
+        self.__placing = None
+        self.__running = True
+        self.__visualizer.set_speed(int(self.__speed_scale.get()))
+        self.__update_buttons()
+        self.__update_hint()
+        self.__update_stats_label()
+        self.__visualizer.load_generator(generator)
+
+    def __on_pause(self) -> None:
+        """Jeda atau lanjutkan animasi yang sedang berjalan."""
+        if not self.__running:
+            return
+        if self.__visualizer.is_paused():
+            self.__visualizer.resume()
+        else:
+            self.__visualizer.pause()
+        self.__update_buttons()
+        self.__update_hint()
+
+    def __on_reset(self) -> None:
+        """Batalkan animasi dan kembalikan tampilan ke kondisi awal."""
+        self.__visualizer.reset()
+        self.__running = False
+        self.__race = None
+        self.__placing = None
+        self.__current_algo.reset_stats()
+        self.__update_buttons()
+        self.__update_stats_label()
+        self.__update_hint()
+
+    # ------------------------------------------------------------------
+    # Callback Visualizer dan label statistik
+    # ------------------------------------------------------------------
+    def __on_canvas_configure(self, event=None) -> None:
+        """Gambar ulang tampilan saat canvas berubah ukuran dan sedang tidak animasi."""
+        if self.__running:
+            return
+        self.__visualizer.redraw()
+
+    def __on_step(self) -> None:
+        """Perbarui label statistik setiap satu event selesai digambar."""
+        if self.__race is not None and self.__running:
+            parts = [
+                f"{algo.get_name()}: {algo.get_steps()}"
+                for algo in self.__race.get_racers()
+            ]
+            self.__stats_label.config(text="Balapan | " + " | ".join(parts))
+            return
+        self.__update_stats_label()
+
+    def __on_finish(self, payload: float | dict) -> None:
+        """Catat statistik saat animasi tunggal atau balapan selesai."""
+        if isinstance(payload, dict):
+            entries = payload.get("racers", [])
+            for entry in entries:
+                self.__stats.record(entry["algorithm"], entry["elapsed"], len(entry["data"]))
+            winner = payload.get("winner")
+            winner_name = winner.get_name() if winner is not None else "-"
+            self.__running = False
+            self.__race = None
+            self.__update_buttons()
+            self.__update_hint()
+            self.__stats_label.config(
+                text=(
+                    f"Balapan selesai. Pemenang: {winner_name} | "
+                    f"{len(entries)} racer tercatat di statistik."
+                )
+            )
+            return
+        self.__running = False
+        self.__race = None
+        size = 0
+        if self.__mode == "Sorting":
+            size = len(self.__data)
+        else:
+            size = self.__grid.get_rows() * self.__grid.get_cols()
+        self.__stats.record(self.__current_algo, payload, size)
+        self.__update_buttons()
+        self.__update_hint()
+        self.__update_stats_label()
+
+    def __update_stats_label(self) -> None:
+        """Tampilkan perbandingan, swap, langkah, dan waktu algoritma aktif."""
+        swaps = 0
+        if isinstance(self.__current_algo, SortingAlgorithm):
+            swaps = self.__current_algo.get_swaps()
+        self.__stats_label.config(
+            text=(
+                f"Perbandingan: {self.__current_algo.get_comparisons()} | "
+                f"Swap: {swaps} | Langkah: {self.__current_algo.get_steps()} | "
+                f"Waktu: {self.__visualizer.get_elapsed():.4f} s"
+            )
+        )
+
+    def __update_buttons(self) -> None:
+        """Aktif/nonaktifkan kontrol sesuai status animasi dan mode."""
+        idle = not self.__running
+        normal = tk.NORMAL if idle else tk.DISABLED
+        self.__btn_start.config(state=normal)
+        self.__btn_shuffle.config(state=normal)
+        self.__mode_combo.config(state="readonly" if idle else "disabled")
+        self.__algo_combo.config(state="readonly" if idle else "disabled")
+        race_state = tk.NORMAL if idle and self.__mode == "Sorting" else tk.DISABLED
+        self.__btn_race.config(state=race_state)
+        self.__btn_pause.config(
+            state=tk.NORMAL if self.__running else tk.DISABLED,
+            text="Resume" if self.__visualizer.is_paused() else "Pause",
+        )
+        endpoint_state = tk.NORMAL if idle and self.__mode == "Pathfinding" else tk.DISABLED
+        self.__btn_set_start.config(state=endpoint_state)
+        self.__btn_set_end.config(state=endpoint_state)
+        self.__btn_shuffle.config(
+            text="Bersihkan Grid" if self.__mode == "Pathfinding" else "Shuffle"
+        )
+
+    def __update_hint(self) -> None:
+        """Perbarui petunjuk singkat di kanan toolbar."""
+        if self.__running:
+            text = "Animasi berjalan: Pause untuk berhenti sementara, Reset untuk membatalkan."
+        elif self.__mode == "Sorting":
+            text = "Pilih algoritma lalu Start. Tombol Race menjalankan 2-3 algoritma."
+        elif self.__placing == "start":
+            text = "Klik sel grid untuk menempatkan Start."
+        elif self.__placing == "end":
+            text = "Klik sel grid untuk menempatkan End."
+        else:
+            text = "Klik kiri: tembok | Klik kanan: hapus tembok | Set Start/Set End."
+        self.__hint_label.config(text=text)
+
+    # ------------------------------------------------------------------
+    # Export, mode race, dan interaksi grid
+    # ------------------------------------------------------------------
+    def __on_export(self) -> None:
+        """Minta path lalu export riwayat statistik ke CSV."""
+        try:
+            path = filedialog.asksaveasfilename(
+                parent=self.__root,
+                title="Simpan statistik",
+                defaultextension=".csv",
+                filetypes=[("CSV", "*.csv")],
+                initialfile=time.strftime("hasil_%Y%m%d_%H%M%S.csv"),
+            )
+            if not path:
+                return
+            saved = self.__stats.export_csv(path)
+            messagebox.showinfo(
+                "Export CSV",
+                f"Statistik disimpan ke:\n{saved}",
+                parent=self.__root,
+            )
+        except StatsManagerError as error:
+            messagebox.showwarning("Export CSV", str(error), parent=self.__root)
+        except OSError as error:
+            messagebox.showerror(
+                "Export CSV",
+                f"Gagal menulis file:\n{error}",
+                parent=self.__root,
+            )
+
+    def __on_race(self) -> None:
+        """Susun RaceController dari pilihan pengguna dan mulai balapan."""
+        if self.__running:
+            return
+        if self.__mode != "Sorting":
+            messagebox.showinfo(
+                "Mode Race",
+                "Mode Race hanya tersedia untuk algoritma sorting.",
+                parent=self.__root,
+            )
+            return
+        names = self.__ask_race_selection()
+        if not names:
+            return
+        controller = RaceController()
+        try:
+            for name in names:
+                controller.add_racer(SORTING_ALGORITHMS[name]())
+            controller.start_race(self.__data)
+        except (TypeError, ValueError) as error:
+            messagebox.showerror("Mode Race", str(error), parent=self.__root)
+            return
+        self.__race = controller
+        self.__running = True
+        self.__placing = None
+        self.__visualizer.set_speed(int(self.__speed_scale.get()))
+        self.__update_buttons()
+        self.__stats_label.config(text="Balapan berjalan...")
+        self.__update_hint()
+        self.__visualizer.start_race(controller)
+
+    def __ask_race_selection(self) -> list:
+        """Tampilkan dialog pemilihan 2-3 algoritma untuk balapan."""
+        dialog = tk.Toplevel(self.__root)
+        dialog.title("Mode Race")
+        dialog.transient(self.__root)
+        dialog.resizable(False, False)
+        dialog.configure(bg="#F8FAFC")
+        dialog.grab_set()
+        tk.Label(
+            dialog,
+            text="Pilih 2 atau 3 algoritma (Racer 3 boleh kosong):",
+            bg="#F8FAFC",
+            font=("Segoe UI", 10, "bold"),
+        ).pack(padx=14, pady=(12, 6))
+        frame = tk.Frame(dialog, bg="#F8FAFC")
+        frame.pack(padx=14, pady=4)
+        names = list(SORTING_ALGORITHMS)
+        options = [""] + names
+        combos = []
+        for index in range(3):
+            tk.Label(frame, text=f"Racer {index + 1}", bg="#F8FAFC").grid(
+                row=index, column=0, sticky="w", pady=3
+            )
+            combo = ttk.Combobox(frame, values=options, state="readonly", width=20)
+            combo.grid(row=index, column=1, padx=(8, 0), pady=3)
+            combo.set(names[index] if index < 2 else "")
+            combos.append(combo)
+        result: dict[str, list[str] | None] = {"names": None}
+
+        def confirm() -> None:
+            """Validasi pilihan lalu tutup dialog."""
+            chosen = [combo.get() for combo in combos if combo.get()]
+            if len(chosen) != len(set(chosen)):
+                messagebox.showwarning(
+                    "Mode Race",
+                    "Setiap racer harus memakai algoritma berbeda.",
+                    parent=dialog,
+                )
+                return
+            if len(chosen) < 2:
+                messagebox.showwarning(
+                    "Mode Race",
+                    "Pilih minimal dua algoritma berbeda.",
+                    parent=dialog,
+                )
+                return
+            result["names"] = chosen
+            dialog.destroy()
+
+        buttons = tk.Frame(dialog, bg="#F8FAFC")
+        buttons.pack(padx=14, pady=(6, 12), fill=tk.X)
+        ttk.Button(buttons, text="Mulai", command=confirm).pack(side=tk.RIGHT)
+        ttk.Button(buttons, text="Batal", command=dialog.destroy).pack(
+            side=tk.RIGHT, padx=(0, 6)
+        )
+        dialog.wait_window()
+        return result["names"] or []
+
+    def __on_set_start(self) -> None:
+        """Masuk mode penempatan sel Start."""
+        if self.__running or self.__mode != "Pathfinding":
+            return
+        self.__placing = "start"
+        self.__update_hint()
+
+    def __on_set_end(self) -> None:
+        """Masuk mode penempatan sel End."""
+        if self.__running or self.__mode != "Pathfinding":
+            return
+        self.__placing = "end"
+        self.__update_hint()
+
+    def __on_speed_change(self, value) -> None:
+        """Teruskan nilai slider kecepatan ke Visualizer."""
+        try:
+            self.__visualizer.set_speed(int(float(value)))
+        except (TypeError, ValueError):
+            return
+
+    def __on_canvas_click(self, event, adding_wall: bool) -> None:
+        """Tangani klik kiri/kanan canvas pada mode pathfinding."""
+        if self.__mode != "Pathfinding" or self.__running:
+            return
+        position = self.__visualizer.cell_from_point(event.x, event.y)
+        if position is None:
+            return
+        row, col = position
+        try:
+            if self.__placing == "start":
+                self.__grid.set_start(row, col)
+                self.__placing = None
+            elif self.__placing == "end":
+                self.__grid.set_end(row, col)
+                self.__placing = None
+            elif adding_wall:
+                self.__grid.set_wall(row, col)
+            else:
+                self.__grid.get_cell(row, col).set_wall(False)
+        except (IndexError, ValueError):
+            self.__root.bell()
+            return
+        self.__grid.clear_search()
+        self.__current_algo.reset_stats()
+        self.__visualizer.refresh_grid()
+        self.__update_stats_label()
+        self.__update_hint()

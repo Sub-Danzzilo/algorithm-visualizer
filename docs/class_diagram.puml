@@ -1,0 +1,217 @@
+@startuml AlgorithmVisualizer
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+abstract class Algorithm {
+  - __name : str
+  - __comparisons : int
+  - __steps : int
+  # _delay : float
+  + get_name() : str
+  + get_comparisons() : int
+  + get_steps() : int
+  + reset_stats() : void
+  # _count_comparison() : void
+  # _count_step() : void
+  # _event(event : tuple) : tuple
+  + {abstract} run(data) : Generator
+}
+
+abstract class SortingAlgorithm {
+  - __swaps : int
+  + get_swaps() : int
+  + reset_stats() : void
+  # _swap(data, i, j) : void
+  + {abstract} run(data : list) : Generator
+}
+
+abstract class PathfindingAlgorithm {
+  # _visited : set
+  # _path : list
+  # _grid : Grid
+  + get_path() : list
+  # _neighbors(cell : tuple) : list
+  # _reconstruct_path(came_from : dict, end : tuple) : list
+  + {abstract} run(data : Grid) : Generator
+}
+
+class BubbleSort { + run(data : list) : Generator }
+class SelectionSort { + run(data : list) : Generator }
+class InsertionSort { + run(data : list) : Generator }
+class MergeSort {
+  - __merge(data, l, m, r) : Generator
+  + run(data : list) : Generator
+}
+class QuickSort {
+  - __partition(data, lo, hi) : Generator
+  + run(data : list) : Generator
+}
+
+class BFS {
+  - __queue : deque
+  + run(data : Grid) : Generator
+}
+class DFS {
+  - __stack : list
+  + run(data : Grid) : Generator
+}
+class Dijkstra {
+  - __heap : list
+  + run(data : Grid) : Generator
+}
+class AStar {
+  - __heap : list
+  - __heuristic(a : tuple, b : tuple) : int
+  + run(data : Grid) : Generator
+}
+
+class Grid {
+  - __rows : int
+  - __cols : int
+  - __cells : list
+  - __start : GridCell
+  - __end : GridCell
+  + __init__(rows : int, cols : int)
+  + get_rows() : int
+  + get_cols() : int
+  + in_bounds(r, c) : bool
+  + get_cell(r, c) : GridCell
+  + set_wall(r, c) : void
+  + set_start(r, c) : void
+  + set_end(r, c) : void
+  + get_start() : GridCell
+  + get_end() : GridCell
+  + clear_search() : void
+  + clear() : void
+}
+
+class GridCell {
+  - __row : int
+  - __col : int
+  - __is_wall : bool
+  - __state : str
+  + get_row() : int
+  + get_col() : int
+  + get_state() : str
+  + set_state(state : str) : void
+  + is_wall() : bool
+  + set_wall(value : bool = True) : void
+}
+
+class ArrayBar {
+  - __value : int
+  - __color : str
+  + __init__(value : int, color : str = "#4F8EF7")
+  + get_value() : int
+  + get_color() : str
+  + set_value(value : int) : void
+  + set_color(color : str) : void
+  + draw(canvas, x, height, width) : int
+}
+
+class Visualizer {
+  - __canvas : Canvas
+  - __root : Tk
+  - __speed : int
+  - __generator : Generator
+  - __after_id : str
+  - __paused : bool
+  - __bars : list
+  - __grid : Grid
+  - __on_step : Callable
+  - __on_finish : Callable
+  - __race : RaceController
+  + draw_bars(data : list) : void
+  + draw_grid(grid : Grid) : void
+  + draw_race(controller : RaceController) : void
+  + redraw() : void
+  + load_generator(generator : Generator) : void
+  + animate_step() : void
+  + start_race(controller : RaceController) : void
+  + set_speed(value : int) : void
+  + pause() : void
+  + resume() : void
+  + is_paused() : bool
+  + reset() : void
+  + get_elapsed() : float
+  + cell_from_point(x, y) : tuple
+  + refresh_grid() : void
+  + set_on_step(callback) : void
+  + set_on_finish(callback) : void
+}
+
+class RaceController {
+  - __racers : list
+  - __winner : Algorithm
+  - __generators : list
+  - __datasets : list
+  - __finished : set
+  - __events : list
+  - __elapsed : list
+  + add_racer(algo : Algorithm) : void
+  + start_race(data : list) : void
+  + step() : dict
+  + is_finished() : bool
+  + get_winner() : Algorithm
+  + get_racers() : list
+  + get_datasets() : list
+}
+
+class StatsManager {
+  - __history : list
+  + record(algo : Algorithm, elapsed : float, size : int = 0) : void
+  + get_history() : list
+  + clear() : void
+  + export_csv(path : str = None) : str
+}
+
+class App {
+  - __root : Tk
+  - __canvas : Canvas
+  - __visualizer : Visualizer
+  - __stats : StatsManager
+  - __current_algo : Algorithm
+  - __race : RaceController
+  - __mode : str
+  - __data : list
+  - __grid : Grid
+  - __running : bool
+  - __placing : str
+  + run_app() : void
+  - __build_ui() : void
+  - __on_start() : void
+  - __on_pause() : void
+  - __on_reset() : void
+  - __on_select_algorithm() : void
+  - __on_mode_change() : void
+  - __on_shuffle() : void
+  - __on_export() : void
+  - __on_race() : void
+  - __on_canvas_click(event, adding_wall : bool) : void
+  - __on_canvas_configure(event) : void
+}
+
+Algorithm <|-- SortingAlgorithm
+Algorithm <|-- PathfindingAlgorithm
+SortingAlgorithm <|-- BubbleSort
+SortingAlgorithm <|-- SelectionSort
+SortingAlgorithm <|-- InsertionSort
+SortingAlgorithm <|-- MergeSort
+SortingAlgorithm <|-- QuickSort
+PathfindingAlgorithm <|-- BFS
+PathfindingAlgorithm <|-- DFS
+PathfindingAlgorithm <|-- Dijkstra
+PathfindingAlgorithm <|-- AStar
+
+Grid "1" *-- "many" GridCell : contains
+Visualizer "1" o-- "many" ArrayBar : draws
+Visualizer ..> Grid : draws
+Visualizer ..> RaceController : draws
+App "1" *-- "1" Visualizer
+App "1" *-- "1" StatsManager
+App "1" o-- "0..1" RaceController
+App --> Algorithm : uses (polymorphism)
+RaceController "1" o-- "2..3" Algorithm
+StatsManager ..> Algorithm : records
+PathfindingAlgorithm ..> Grid : uses
+@enduml
