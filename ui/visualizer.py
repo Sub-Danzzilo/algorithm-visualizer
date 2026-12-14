@@ -1,3 +1,4 @@
+
 # =====================================================================
 # ui/visualizer.py — Visualizer (menggambar di Canvas + mengatur animasi)
 # =====================================================================
@@ -235,6 +236,30 @@ class Visualizer:
         """Gambar ulang grid setelah tembok/start/end diubah pengguna."""
         if self.__grid is not None:
             self.draw_grid(self.__grid)
+
+    def refresh_cell(self, row: int, col: int) -> None:
+        """Perbarui tampilan satu sel tanpa menggambar ulang seluruh canvas."""
+        if self.__grid is None:
+            return
+
+        if not self.__grid.in_bounds(row, col):
+            return
+
+        if row >= len(self.__grid_items):
+            return
+
+        if col >= len(self.__grid_items[row]):
+            return
+
+        cell = self.__grid.get_cell(row, col)
+        state = cell.get_state()
+        item = self.__grid_items[row][col]
+
+        self.__canvas.itemconfig(
+            item,
+            fill=GRID_FILL.get(state, "#FFFFFF"),
+            outline=GRID_OUTLINE,
+        )
 
     def redraw(self) -> None:
         """Gambar ulang tampilan aktif saat ukuran canvas berubah."""
