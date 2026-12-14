@@ -25,6 +25,19 @@ class BFS(PathfindingAlgorithm):
     ``visit`` saat sel diambil untuk diproses.
     """
 
+    def get_complexity(self) -> dict[str, str]:
+        """Kembalikan kompleksitas waktu dan ruang tambahan."""
+        return {
+            "best": "O(V + E)",
+            "average": "O(V + E)",
+            "worst": "O(V + E)",
+            "space": "O(V)",
+        }
+
+    def get_description(self) -> str:
+        """Kembalikan deskripsi singkat algoritma."""
+        return "Menjelajahi grid per lapisan dengan antrean untuk mencari jalur terpendek tanpa bobot."
+
     _LINE_BY_EVENT = {
         "frontier": 10,
         "visit": 4,
@@ -108,6 +121,19 @@ class DFS(PathfindingAlgorithm):
     tetangga agar sel atas dikunjungi lebih dahulu.
     """
 
+    def get_complexity(self) -> dict[str, str]:
+        """Kembalikan kompleksitas waktu dan ruang tambahan."""
+        return {
+            "best": "O(V + E)",
+            "average": "O(V + E)",
+            "worst": "O(V + E)",
+            "space": "O(V)",
+        }
+
+    def get_description(self) -> str:
+        """Kembalikan deskripsi singkat algoritma."""
+        return "Menjelajahi satu cabang sedalam mungkin dengan tumpukan sebelum kembali."
+
     _LINE_BY_EVENT = {
         "frontier": 10,
         "visit": 4,
@@ -190,6 +216,19 @@ class Dijkstra(PathfindingAlgorithm):
     O((V + E) log V). Event ``frontier`` muncul saat sel masuk/relaksasi heap
     dan ``visit`` saat sel final dikeluarkan dari heap.
     """
+
+    def get_complexity(self) -> dict[str, str]:
+        """Kembalikan kompleksitas waktu dan ruang tambahan."""
+        return {
+            "best": "O((V + E) log V)",
+            "average": "O((V + E) log V)",
+            "worst": "O((V + E) log V)",
+            "space": "O(V)",
+        }
+
+    def get_description(self) -> str:
+        """Kembalikan deskripsi singkat algoritma."""
+        return "Memproses sel berdasarkan jarak terkecil yang diketahui dari titik awal."
 
     _LINE_BY_EVENT = {
         "frontier": 13,
@@ -282,6 +321,19 @@ class AStar(PathfindingAlgorithm):
     mencapai tujuan sudah optimal. Kompleksitas waktu bergantung pada
     heuristic, umumnya jauh lebih cepat daripada Dijkstra.
     """
+
+    def get_complexity(self) -> dict[str, str]:
+        """Kembalikan kompleksitas waktu dan ruang tambahan."""
+        return {
+            "best": "O((V + E) log V)",
+            "average": "O((V + E) log V)",
+            "worst": "O((V + E) log V)",
+            "space": "O(V)",
+        }
+
+    def get_description(self) -> str:
+        """Kembalikan deskripsi singkat algoritma."""
+        return "Memilih sel berdasarkan jarak dari titik awal ditambah perkiraan jarak Manhattan ke tujuan."
 
     _LINE_BY_EVENT = {
         "frontier": 13,

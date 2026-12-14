@@ -3,6 +3,8 @@ skinparam classAttributeIconSize 0
 skinparam linetype ortho
 
 abstract class Algorithm {
+  + {abstract} get_complexity() : dict
+  + {abstract} get_description() : str
   - __name : str
   - __comparisons : int
   - __steps : int
