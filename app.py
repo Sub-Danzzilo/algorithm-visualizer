@@ -1,4 +1,3 @@
-
 # =====================================================================
 # app.py — Kelas App (jendela utama dan penghubung semua komponen)
 # =====================================================================
@@ -51,6 +50,7 @@ class App:
         self.__build_ui()
         self.__prepare_data()
         self.__refresh_algorithm_choices()
+        # Selesaikan layout agar ukuran canvas yang dipakai menggambar sudah akurat.
         self.__root.update_idletasks()
         self.__refresh_view()
         self.__update_stats_label()
@@ -218,7 +218,6 @@ class App:
         grid.set_start(7, 2)
         grid.set_end(7, 27)
         return grid
-
     def __algorithm_registry(self) -> dict:
         """Kembalikan dictionary nama -> kelas sesuai mode aktif."""
         if self.__mode == "Sorting":
@@ -686,7 +685,6 @@ class App:
 
         dialog.wait_window()
         return result["names"] or []
-
     def __on_set_start(self) -> None:
         """Masuk mode penempatan sel Start."""
         if self.__running or self.__mode != "Pathfinding":
@@ -725,6 +723,10 @@ class App:
         row, col = position
         self.__drag_changed = False
 
+        # Bersihkan hasil pencarian lama sebelum memproses klik.
+        self.__grid.clear_search()
+        self.__current_algo.reset_stats()
+
         try:
             if self.__placing == "start":
                 self.__grid.set_start(row, col)
@@ -753,12 +755,14 @@ class App:
                     cell.set_wall(False)
 
         except (IndexError, ValueError):
+            # Tetap tampilkan grid yang sudah dibersihkan meskipun klik ditolak.
+            self.__visualizer.refresh_grid()
+            self.__update_stats_label()
+            self.__update_hint()
             self.__root.bell()
             return
 
-        # Bersihkan hasil pencarian dan gambar ulang satu kali pada klik awal.
-        self.__grid.clear_search()
-        self.__current_algo.reset_stats()
+        # Gambar ulang satu kali setelah klik awal berhasil diproses.
         self.__visualizer.refresh_grid()
         self.__update_stats_label()
         self.__update_hint()
