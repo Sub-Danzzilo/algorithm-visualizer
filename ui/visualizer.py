@@ -55,6 +55,7 @@ class Visualizer:
         self.__elapsed = 0.0
         self.__no_path_visible = False
         self.__on_step: Optional[Callable[[], None]] = None
+        self.__on_event: Optional[Callable[[tuple], None]] = None
         self.__on_finish: Optional[Callable[[float | dict], None]] = None
         self.__race = None
         self.__race_panels: list = []
@@ -411,6 +412,8 @@ class Visualizer:
             return
         self.__elapsed += time.perf_counter() - started
         self.__dispatch(event)
+        if self.__on_event is not None:
+            self.__on_event(event)
         if self.__on_step is not None:
             self.__on_step()
         if event[0] == "done":
@@ -485,6 +488,10 @@ class Visualizer:
     def set_on_step(self, callback: Optional[Callable[[], None]]) -> None:
         """Daftarkan callback yang dipanggil setiap satu event selesai digambar."""
         self.__on_step = callback
+
+    def set_on_event(self, callback: Optional[Callable[[tuple], None]]) -> None:
+        """Daftarkan callback yang menerima event setelah digambar."""
+        self.__on_event = callback
 
     def set_on_finish(self, callback: Optional[Callable[[float | dict], None]]) -> None:
         """Daftarkan callback akhir animasi; menerima elapsed atau snapshot race."""

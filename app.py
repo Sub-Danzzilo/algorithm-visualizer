@@ -13,6 +13,7 @@ from algorithms.base import Algorithm, SortingAlgorithm
 from models.grid import Grid
 from services import RaceController, StatsManager, StatsManagerError
 from ui import Visualizer
+from ui.code_panel import CodePanel
 
 
 class App:
@@ -144,8 +145,12 @@ class App:
 
         self.__visualizer.set_speed(40)
         self.__visualizer.set_on_step(self.__on_step)
+        self.__visualizer.set_on_event(self.__on_event)
         self.__visualizer.set_on_finish(self.__on_finish)
         self.__canvas.bind("<Configure>", self.__on_canvas_configure)
+
+        self.__code_panel = CodePanel(self.__root)
+        self.__code_panel.pack(fill=tk.X, padx=10, pady=(0, 4))
 
         status_frame = tk.Frame(self.__root, bg="#EEF2F7")
         status_frame.pack(fill=tk.X, padx=10, pady=(0, 10))
@@ -185,6 +190,7 @@ class App:
         self.__algo_combo["values"] = names
         self.__algo_var.set(names[0])
         self.__current_algo = registry[names[0]]()
+        self.__show_algorithm_code()
 
     def __refresh_view(self) -> None:
         """Gambar ulang tampilan sesuai mode yang aktif."""
@@ -219,6 +225,7 @@ class App:
         if name not in registry:
             return
         self.__current_algo = registry[name]()
+        self.__show_algorithm_code()
         if self.__mode == "Sorting":
             self.__visualizer.draw_bars(self.__data)
         else:
@@ -286,6 +293,7 @@ class App:
     def __on_reset(self) -> None:
         """Batalkan animasi dan kembalikan tampilan ke kondisi awal."""
         self.__visualizer.reset()
+        self.__show_algorithm_code()
         self.__running = False
         self.__race = None
         self.__placing = None
@@ -303,6 +311,14 @@ class App:
             return
         self.__visualizer.redraw()
 
+    def __show_algorithm_code(self) -> None:
+        """Tampilkan kode untuk algoritma aktif."""
+        self.__code_panel.show_code(self.__current_algo.get_code_lines())
+
+    def __on_event(self, event: tuple) -> None:
+        """Sorot baris kode untuk event yang baru digambar."""
+        self.__code_panel.highlight(self.__current_algo.get_line_for(event))
+
     def __on_step(self) -> None:
         """Perbarui label statistik setiap satu event selesai digambar."""
         if self.__race is not None and self.__running:
@@ -316,7 +332,9 @@ class App:
 
     def __on_finish(self, payload: float | dict) -> None:
         """Catat statistik saat animasi tunggal atau balapan selesai."""
+        self.__code_panel.highlight(None)
         if isinstance(payload, dict):
+            self.__show_algorithm_code()
             entries = payload.get("racers", [])
             for entry in entries:
                 self.__stats.record(entry["algorithm"], entry["elapsed"], len(entry["data"]))
@@ -452,6 +470,7 @@ class App:
         self.__update_buttons()
         self.__stats_label.config(text="Balapan berjalan...")
         self.__update_hint()
+        self.__code_panel.show_code(["Kode tidak ditampilkan saat balapan."])
         self.__visualizer.start_race(controller)
 
     def __ask_race_selection(self) -> list:
