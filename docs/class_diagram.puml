@@ -15,6 +15,9 @@ abstract class Algorithm {
   # _count_step() : void
   # _event(event : tuple) : tuple
   + {abstract} run(data) : Generator
+    {static} # _LINE_BY_EVENT : dict
+    {abstract} + get_code_lines() : list
+    + get_line_for(event : tuple) : int | None
 }
 
 abstract class SortingAlgorithm {
@@ -138,6 +141,7 @@ class Visualizer {
   + refresh_grid() : void
   + set_on_step(callback) : void
   + set_on_finish(callback) : void
+    + set_on_event(callback) : void
 }
 
 class RaceController {
@@ -214,4 +218,15 @@ App --> Algorithm : uses (polymorphism)
 RaceController "1" o-- "2..3" Algorithm
 StatsManager ..> Algorithm : records
 PathfindingAlgorithm ..> Grid : uses
+
+class CodePanel {
+    - __text : Text
+    - __lines : list
+    + show_code(lines : list) : void
+    + highlight(line_index : int | None) : void
+    + clear() : void
+}
+
+App *-- CodePanel
+
 @enduml

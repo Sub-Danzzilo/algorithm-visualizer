@@ -134,3 +134,10 @@ Catatan perilaku: Mode Race hanya mendukung algoritma sorting karena `start_race
 memberi setiap racer salinan list. Tombol Race menampilkan dialog pemilihan 2-3 algoritma.
 Animasi tetap memakai `root.after` tanpa `time.sleep`/thread; `elapsed` diukur dari total waktu
 `next()` memakai `time.perf_counter()`.
+
+**F1 — Highlight kode saat animasi**
+
+- Setiap algoritma menyediakan potongan kode melalui `get_code_lines()`. Method `get_line_for(event)` mengembalikan indeks baris mulai dari 0 berdasarkan `_LINE_BY_EVENT`, atau `None` jika event tidak dipetakan.
+- `Visualizer` memanggil callback yang didaftarkan melalui `set_on_event()` setelah event digambar. `App` meneruskan indeks baris dari algoritma aktif ke `CodePanel`.
+- `CodePanel` menampilkan kode bernomor dalam widget `tkinter.Text` yang hanya bisa dibaca. Sorotan bertahan saat Pause dan hilang saat animasi selesai atau direset. Kode berubah saat mode atau algoritma diganti. Saat Race, panel menampilkan pesan bahwa kode tidak ditampilkan.
+- `tests/test_info_algoritma.py` memeriksa potongan kode dan indeks sorotan pada lima algoritma sorting dan empat algoritma pathfinding.
