@@ -21,6 +21,19 @@ class BubbleSort(SortingAlgorithm):
     pertukaran, dan ``sorted`` untuk indeks yang sudah final di kanan.
     """
 
+    def get_complexity(self) -> dict[str, str]:
+        """Kembalikan kompleksitas waktu dan ruang tambahan."""
+        return {
+            "best": "O(n)",
+            "average": "O(n^2)",
+            "worst": "O(n^2)",
+            "space": "O(1)",
+        }
+
+    def get_description(self) -> str:
+        """Kembalikan deskripsi singkat algoritma."""
+        return "Membandingkan pasangan bersebelahan dan menukarnya jika urutannya terbalik."
+
     _LINE_BY_EVENT = {"compare": 5, "swap": 6, "sorted": 8}
 
     def __init__(self) -> None:
@@ -74,6 +87,19 @@ class SelectionSort(SortingAlgorithm):
     dan ``sorted`` untuk indeks yang sudah final.
     """
 
+    def get_complexity(self) -> dict[str, str]:
+        """Kembalikan kompleksitas waktu dan ruang tambahan."""
+        return {
+            "best": "O(n^2)",
+            "average": "O(n^2)",
+            "worst": "O(n^2)",
+            "space": "O(1)",
+        }
+
+    def get_description(self) -> str:
+        """Kembalikan deskripsi singkat algoritma."""
+        return "Memilih elemen terkecil dari bagian yang belum terurut dan menempatkannya di depan."
+
     _LINE_BY_EVENT = {"compare": 4, "swap": 7, "sorted": 8}
 
     def __init__(self) -> None:
@@ -122,6 +148,19 @@ class InsertionSort(SortingAlgorithm):
     rata-rata/terburuk dan O(n) untuk data yang sudah terurut.
     """
 
+    def get_complexity(self) -> dict[str, str]:
+        """Kembalikan kompleksitas waktu dan ruang tambahan."""
+        return {
+            "best": "O(n)",
+            "average": "O(n^2)",
+            "worst": "O(n^2)",
+            "space": "O(1)",
+        }
+
+    def get_description(self) -> str:
+        """Kembalikan deskripsi singkat algoritma."""
+        return "Menyisipkan setiap elemen ke posisi yang tepat dalam bagian yang sudah terurut."
+
     _LINE_BY_EVENT = {"compare": 4, "swap": 6}
 
     def __init__(self) -> None:
@@ -165,6 +204,19 @@ class MergeSort(SortingAlgorithm):
     tambahan O(n). Karena penggabungan menimpa nilai pada list asli, event yang
     dihasilkan adalah ``overwrite`` (bukan ``swap``), didahului ``compare``.
     """
+
+    def get_complexity(self) -> dict[str, str]:
+        """Kembalikan kompleksitas waktu dan ruang tambahan."""
+        return {
+            "best": "O(n log n)",
+            "average": "O(n log n)",
+            "worst": "O(n log n)",
+            "space": "O(n)",
+        }
+
+    def get_description(self) -> str:
+        """Kembalikan deskripsi singkat algoritma."""
+        return "Membagi data menjadi dua bagian, mengurutkan keduanya, lalu menggabungkannya."
 
     _LINE_BY_EVENT = {"compare": 9, "overwrite": 13, "sorted": 14}
 
@@ -255,6 +307,19 @@ class QuickSort(SortingAlgorithm):
     ekstrem. Event ``compare`` dihasilkan saat membandingkan dengan pivot,
     ``swap`` saat memindahkan elemen, dan ``sorted`` saat pivot final.
     """
+
+    def get_complexity(self) -> dict[str, str]:
+        """Kembalikan kompleksitas waktu dan ruang tambahan."""
+        return {
+            "best": "O(n log n)",
+            "average": "O(n log n)",
+            "worst": "O(n^2)",
+            "space": "O(n)",
+        }
+
+    def get_description(self) -> str:
+        """Kembalikan deskripsi singkat algoritma."""
+        return "Mempartisi data dengan pivot terakhir, lalu mengurutkan kedua sisinya secara rekursif."
 
     _LINE_BY_EVENT = {"compare": 6, "swap": 8, "sorted": 12}
 

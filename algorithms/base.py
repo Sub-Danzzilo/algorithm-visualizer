@@ -19,6 +19,16 @@ class Algorithm(ABC):
     melalui method protected seperti ``_count_comparison()`` dan ``_event()``.
     """
 
+    @abstractmethod
+    def get_complexity(self) -> dict[str, str]:
+        """Kembalikan kompleksitas waktu dan ruang tambahan."""
+        ...
+
+    @abstractmethod
+    def get_description(self) -> str:
+        """Kembalikan deskripsi singkat algoritma."""
+        ...
+
     _LINE_BY_EVENT: dict[str, int] = {}
 
     def __init__(self, name: str) -> None:
