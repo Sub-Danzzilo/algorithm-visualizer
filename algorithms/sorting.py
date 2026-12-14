@@ -21,9 +21,27 @@ class BubbleSort(SortingAlgorithm):
     pertukaran, dan ``sorted`` untuk indeks yang sudah final di kanan.
     """
 
+    _LINE_BY_EVENT = {"compare": 5, "swap": 6, "sorted": 8}
+
     def __init__(self) -> None:
         """Beri nama algoritma untuk ditampilkan di UI."""
         super().__init__("Bubble Sort")
+
+    def get_code_lines(self) -> list[str]:
+        """Kembalikan potongan kode Bubble Sort untuk panel."""
+        return [
+            "def bubble_sort(a):",
+            "    n = len(a)",
+            "    for i in range(n - 1):",
+            "        swapped = False",
+            "        for j in range(n - 1 - i):",
+            "            if a[j] > a[j + 1]:",
+            "                a[j], a[j + 1] = a[j + 1], a[j]",
+            "                swapped = True",
+            "        # Elemen di kanan sudah berada di posisi akhir.",
+            "        if not swapped:",
+            "            break",
+        ]
 
     def run(self, data: list) -> Generator[tuple, None, None]:
         """Jalankan Bubble Sort dan hasilkan event langkah demi langkah."""
@@ -56,9 +74,25 @@ class SelectionSort(SortingAlgorithm):
     dan ``sorted`` untuk indeks yang sudah final.
     """
 
+    _LINE_BY_EVENT = {"compare": 4, "swap": 7, "sorted": 8}
+
     def __init__(self) -> None:
         """Beri nama algoritma untuk ditampilkan di UI."""
         super().__init__("Selection Sort")
+
+    def get_code_lines(self) -> list[str]:
+        """Kembalikan potongan kode Selection Sort untuk panel."""
+        return [
+            "def selection_sort(a):",
+            "    for i in range(len(a) - 1):",
+            "        minimum = i",
+            "        for j in range(i + 1, len(a)):",
+            "            if a[j] < a[minimum]:",
+            "                minimum = j",
+            "        if minimum != i:",
+            "            a[i], a[minimum] = a[minimum], a[i]",
+            "        # Satu elemen lagi sudah berada di posisi akhir.",
+        ]
 
     def run(self, data: list) -> Generator[tuple, None, None]:
         """Jalankan Selection Sort dan hasilkan event langkah demi langkah."""
@@ -88,9 +122,25 @@ class InsertionSort(SortingAlgorithm):
     rata-rata/terburuk dan O(n) untuk data yang sudah terurut.
     """
 
+    _LINE_BY_EVENT = {"compare": 4, "swap": 6}
+
     def __init__(self) -> None:
         """Beri nama algoritma untuk ditampilkan di UI."""
         super().__init__("Insertion Sort")
+
+    def get_code_lines(self) -> list[str]:
+        """Kembalikan potongan kode Insertion Sort untuk panel."""
+        return [
+            "def insertion_sort(a):",
+            "    for i in range(1, len(a)):",
+            "        j = i",
+            "        while j > 0:",
+            "            if a[j - 1] <= a[j]:",
+            "                break",
+            "            a[j - 1], a[j] = a[j], a[j - 1]",
+            "            j -= 1",
+            "        # Bagian kiri hingga indeks i sudah terurut.",
+        ]
 
     def run(self, data: list) -> Generator[tuple, None, None]:
         """Jalankan Insertion Sort dan hasilkan event langkah demi langkah."""
@@ -116,9 +166,31 @@ class MergeSort(SortingAlgorithm):
     dihasilkan adalah ``overwrite`` (bukan ``swap``), didahului ``compare``.
     """
 
+    _LINE_BY_EVENT = {"compare": 9, "overwrite": 13, "sorted": 14}
+
     def __init__(self) -> None:
         """Beri nama algoritma untuk ditampilkan di UI."""
         super().__init__("Merge Sort")
+
+    def get_code_lines(self) -> list[str]:
+        """Kembalikan potongan kode Merge Sort untuk panel."""
+        return [
+            "def merge_sort(a):",
+            "    if len(a) < 2:",
+            "        return",
+            "    mid = (len(a) + 1) // 2",
+            "    left, right = a[:mid], a[mid:]",
+            "    merge_sort(left)",
+            "    merge_sort(right)",
+            "    i = j = 0",
+            "    for k in range(len(a)):",
+            "        if j == len(right) or (i < len(left) and left[i] <= right[j]):",
+            "            value, i = left[i], i + 1",
+            "        else:",
+            "            value, j = right[j], j + 1",
+            "        a[k] = value",
+            "    # Kedua bagian sudah digabung dalam urutan yang benar.",
+        ]
 
     def __merge(
         self,
@@ -184,9 +256,31 @@ class QuickSort(SortingAlgorithm):
     ``swap`` saat memindahkan elemen, dan ``sorted`` saat pivot final.
     """
 
+    _LINE_BY_EVENT = {"compare": 6, "swap": 8, "sorted": 12}
+
     def __init__(self) -> None:
         """Beri nama algoritma untuk ditampilkan di UI."""
         super().__init__("Quick Sort")
+
+    def get_code_lines(self) -> list[str]:
+        """Kembalikan potongan kode Quick Sort untuk panel."""
+        return [
+            "def quick_sort(a, low, high):",
+            "    if low >= high:",
+            "        return",
+            "    pivot = a[high]",
+            "    boundary = low",
+            "    for j in range(low, high):",
+            "        if a[j] < pivot:",
+            "            if boundary != j:",
+            "                a[boundary], a[j] = a[j], a[boundary]",
+            "            boundary += 1",
+            "    if boundary != high:",
+            "        a[boundary], a[high] = a[high], a[boundary]",
+            "    # Pivot sudah berada di posisi akhir.",
+            "    quick_sort(a, low, boundary - 1)",
+            "    quick_sort(a, boundary + 1, high)",
+        ]
 
     def __partition(self, data: list, low: int, high: int) -> Generator[tuple, None, int]:
         """Partisi ``data[low..high]`` dan kembalikan indeks akhir pivot."""
