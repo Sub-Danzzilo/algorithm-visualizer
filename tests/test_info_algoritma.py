@@ -43,3 +43,21 @@ class TestCodeHighlight(unittest.TestCase):
                 algorithm = algorithm_class()
                 events = algorithm.run(grid)
                 self.assert_valid_mapping(algorithm, events, "visit")
+
+
+class TestAlgorithmComplexity(unittest.TestCase):
+    def test_all_algorithms_expose_complexity_and_description(self):
+        keys = {"best", "average", "worst", "space"}
+        for registry in (SORTING_ALGORITHMS, PATHFINDING_ALGORITHMS):
+            for name, algorithm_class in registry.items():
+                with self.subTest(algorithm=name):
+                    algorithm = algorithm_class()
+                    complexity = algorithm.get_complexity()
+                    self.assertIsInstance(complexity, dict)
+                    self.assertEqual(keys, set(complexity))
+                    for value in complexity.values():
+                        self.assertIsInstance(value, str)
+                        self.assertTrue(value.strip())
+                    description = algorithm.get_description()
+                    self.assertIsInstance(description, str)
+                    self.assertTrue(description.strip())
