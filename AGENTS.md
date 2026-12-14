@@ -141,3 +141,9 @@ Animasi tetap memakai `root.after` tanpa `time.sleep`/thread; `elapsed` diukur d
 - `Visualizer` memanggil callback yang didaftarkan melalui `set_on_event()` setelah event digambar. `App` meneruskan indeks baris dari algoritma aktif ke `CodePanel`.
 - `CodePanel` menampilkan kode bernomor dalam widget `tkinter.Text` yang hanya bisa dibaca. Sorotan bertahan saat Pause dan hilang saat animasi selesai atau direset. Kode berubah saat mode atau algoritma diganti. Saat Race, panel menampilkan pesan bahwa kode tidak ditampilkan.
 - `tests/test_info_algoritma.py` memeriksa potongan kode dan indeks sorotan pada lima algoritma sorting dan empat algoritma pathfinding.
+
+**F6 — Info kompleksitas algoritma**
+
+- Algorithm mendefinisikan get_complexity() dengan kunci best, average, worst, dan space, serta get_description() untuk deskripsi singkat.
+- App menggunakan kedua method algoritma aktif untuk memperbarui label di bawah toolbar ketika algoritma atau mode berubah.
+- Kompleksitas pathfinding menggunakan batas atas sesuai struktur data pada grid empat arah. V adalah jumlah sel dan E adalah jumlah sisi.
