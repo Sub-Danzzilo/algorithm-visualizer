@@ -99,6 +99,7 @@ Kerjakan **satu langkah per sesi**, pastikan jalan, lalu commit sebelum lanjut.
 - Membuat `if nama == "bubble": ...` di UI untuk memilih perilaku (merusak polymorphism). Gunakan objek algoritma yang dipilih.
 - Mengubah kontrak event (bagian 4) tanpa memperbarui `Visualizer` dan semua algoritma sekaligus.
 
+
 ## 10. Catatan Desain
 
 Class diagram di `docs/class_diagram.puml` sudah diperbarui mengikuti implementasi akhir.
@@ -115,11 +116,13 @@ Penyimpangan/penambahan yang disengaja beserta alasannya:
 - `ArrayBar.set_value(value)`: dibutuhkan event `overwrite` Merge Sort untuk mengubah nilai
   batang yang sudah ada tanpa membuat ulang item canvas.
 - `Visualizer` mendapat method bantu `resume()`, `is_paused()`, `get_elapsed()`,
-  `cell_from_point()`, `refresh_grid()`, `redraw()`, `set_on_step()`, `set_on_finish()`,
-  `draw_race()`, dan `start_race()`. `redraw()` dipanggil App saat canvas berubah ukuran agar
-  geometri batang/grid mengikuti ukuran nyata tanpa mengubah data atau warna; semuanya
-  diperlukan agar App tidak mengakses state private Visualizer dan agar mode race serta
-  pemetaan klik grid berjalan tanpa logika algoritma di UI.
+  `cell_from_point()`, `refresh_grid()`, `refresh_cell()`, `redraw()`, `set_on_step()`,
+  `set_on_finish()`, `draw_race()`, dan `start_race()`. `redraw()` dipanggil App saat canvas
+  berubah ukuran agar geometri batang/grid mengikuti ukuran nyata tanpa mengubah data atau
+  warna. `refresh_grid()` memperbarui seluruh grid, sedangkan `refresh_cell(row, col)`
+  memperbarui satu sel saja tanpa menggambar ulang seluruh grid. Method-method tersebut
+  diperlukan agar App tidak mengakses state private Visualizer dan agar mode race,
+  pemetaan klik grid, serta pembaruan sel saat drag tembok berjalan tanpa logika algoritma di UI.
 - App tidak menyimpan status paused terpisah; `Visualizer.is_paused()` adalah satu-satunya
   sumber kebenaran agar tombol Pause/Resume tidak bisa desinkron.
 - `StatsManager.record(algo, elapsed, size=0)`: parameter `size` opsional karena algoritma tidak
@@ -129,6 +132,20 @@ Penyimpangan/penambahan yang disengaja beserta alasannya:
   Visualizer dapat menggambar balapan dari snapshot tanpa mengakses atribut private.
 - `App.__canvas`: App membuat canvas lalu menyerahkannya ke Visualizer karena App perlu
   memasang binding klik kiri/kanan untuk menembok sel dan memindahkan Start/End.
+- Fitur F5 — Drag Tembok: App menggunakan binding `<B1-Motion>` untuk menambahkan tembok
+  dengan drag tombol kiri mouse dan `<B3-Motion>` untuk menghapus tembok dengan drag tombol
+  kanan mouse. Kedua aksi menggunakan handler `__on_canvas_drag(event, adding_wall)`.
+  Handler `__on_canvas_release(event)` mengakhiri proses drag ketika tombol mouse dilepas.
+- Atribut `App.__last_cell` menyimpan koordinat sel terakhir yang diproses agar satu sel tidak
+  diproses berulang kali selama drag. Atribut `App.__drag_changed` mencatat apakah ada
+  perubahan tembok selama proses drag.
+- Sel Start dan End tidak boleh diubah menjadi tembok atau dihapus melalui proses drag.
+  Mode pemindahan Start dan End tetap menggunakan klik mouse, bukan drag.
+- Saat drag mengubah sel, App menggunakan `Visualizer.refresh_cell(row, col)` agar hanya
+  sel yang berubah yang digambar ulang. Jika terdapat hasil pencarian sebelumnya, hasil
+  tersebut dibersihkan dan grid diperbarui sebelum perubahan tembok dilanjutkan.
+- Statistik dan petunjuk diperbarui setelah proses drag selesai, bukan setiap kali mouse
+  bergerak melewati satu sel.
 
 Catatan perilaku: Mode Race hanya mendukung algoritma sorting karena `start_race(data: list)`
 memberi setiap racer salinan list. Tombol Race menampilkan dialog pemilihan 2-3 algoritma.
