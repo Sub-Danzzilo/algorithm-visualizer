@@ -1,3 +1,4 @@
+
 @startuml AlgorithmVisualizer
 skinparam classAttributeIconSize 0
 skinparam linetype ortho
@@ -141,9 +142,10 @@ class Visualizer {
   + get_elapsed() : float
   + cell_from_point(x, y) : tuple
   + refresh_grid() : void
+  + refresh_cell(row : int, col : int) : void
   + set_on_step(callback) : void
   + set_on_finish(callback) : void
-    + set_on_event(callback) : void
+  + set_on_event(callback) : void
 }
 
 class RaceController {
@@ -183,6 +185,8 @@ class App {
   - __grid : Grid
   - __running : bool
   - __placing : str
+  - __last_cell : tuple[int, int] | None
+  - __drag_changed : bool
   + run_app() : void
   - __build_ui() : void
   - __on_start() : void
@@ -194,6 +198,8 @@ class App {
   - __on_export() : void
   - __on_race() : void
   - __on_canvas_click(event, adding_wall : bool) : void
+  - __on_canvas_drag(event, adding_wall : bool) : void
+  - __on_canvas_release(event) : void
   - __on_canvas_configure(event) : void
 }
 
