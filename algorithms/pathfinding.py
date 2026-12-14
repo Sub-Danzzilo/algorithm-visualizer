@@ -25,6 +25,30 @@ class BFS(PathfindingAlgorithm):
     ``visit`` saat sel diambil untuk diproses.
     """
 
+    _LINE_BY_EVENT = {
+        "frontier": 10,
+        "visit": 4,
+        "path": 6,
+        "no_path": 11,
+    }
+
+    def get_code_lines(self) -> list[str]:
+        """Kembalikan potongan kode BFS untuk panel."""
+        return [
+            "def bfs(start, end, neighbors):",
+            "    queue = deque([start])",
+            "    parent = {start: None}",
+            "    while queue:",
+            "        current = queue.popleft()",
+            "        if current == end:",
+            "            return reconstruct_path(parent, end)",
+            "        for neighbor in neighbors(current):",
+            "            if neighbor not in parent:",
+            "                parent[neighbor] = current",
+            "                queue.append(neighbor)",
+            "    return []  # Tidak ada jalur.",
+        ]
+
     def __init__(self) -> None:
         """Beri nama algoritma dan siapkan antrian kosong."""
         super().__init__("BFS")
@@ -84,6 +108,30 @@ class DFS(PathfindingAlgorithm):
     tetangga agar sel atas dikunjungi lebih dahulu.
     """
 
+    _LINE_BY_EVENT = {
+        "frontier": 10,
+        "visit": 4,
+        "path": 6,
+        "no_path": 11,
+    }
+
+    def get_code_lines(self) -> list[str]:
+        """Kembalikan potongan kode DFS untuk panel."""
+        return [
+            "def dfs(start, end, neighbors):",
+            "    stack = [start]",
+            "    parent = {start: None}",
+            "    while stack:",
+            "        current = stack.pop()",
+            "        if current == end:",
+            "            return reconstruct_path(parent, end)",
+            "        for neighbor in reversed(neighbors(current)):",
+            "            if neighbor not in parent:",
+            "                parent[neighbor] = current",
+            "                stack.append(neighbor)",
+            "    return []  # Tidak ada jalur.",
+        ]
+
     def __init__(self) -> None:
         """Beri nama algoritma dan siapkan stack kosong."""
         super().__init__("DFS")
@@ -142,6 +190,33 @@ class Dijkstra(PathfindingAlgorithm):
     O((V + E) log V). Event ``frontier`` muncul saat sel masuk/relaksasi heap
     dan ``visit`` saat sel final dikeluarkan dari heap.
     """
+
+    _LINE_BY_EVENT = {
+        "frontier": 13,
+        "visit": 3,
+        "path": 7,
+        "no_path": 14,
+    }
+
+    def get_code_lines(self) -> list[str]:
+        """Kembalikan potongan kode Dijkstra untuk panel."""
+        return [
+            "def dijkstra(start, end, neighbors):",
+            "    heap, best, parent = [(0, start)], {start: 0}, {start: None}",
+            "    while heap:",
+            "        distance, current = heappop(heap)",
+            "        if distance != best[current]:",
+            "            continue",
+            "        if current == end:",
+            "            return reconstruct_path(parent, end)",
+            "        for neighbor in neighbors(current):",
+            "            new_distance = distance + 1  # Bobot satu langkah.",
+            "            if new_distance < best.get(neighbor, float('inf')):",
+            "                best[neighbor] = new_distance",
+            "                parent[neighbor] = current",
+            "                heappush(heap, (new_distance, neighbor))",
+            "    return []  # Tidak ada jalur.",
+        ]
 
     def __init__(self) -> None:
         """Beri nama algoritma dan siapkan heap kosong."""
@@ -207,6 +282,33 @@ class AStar(PathfindingAlgorithm):
     mencapai tujuan sudah optimal. Kompleksitas waktu bergantung pada
     heuristic, umumnya jauh lebih cepat daripada Dijkstra.
     """
+
+    _LINE_BY_EVENT = {
+        "frontier": 13,
+        "visit": 4,
+        "path": 8,
+        "no_path": 14,
+    }
+
+    def get_code_lines(self) -> list[str]:
+        """Kembalikan potongan kode A* untuk panel."""
+        return [
+            "def astar(start, end, neighbors, manhattan):",
+            "    heap = [(manhattan(start, end), 0, start)]",
+            "    best, parent = {start: 0}, {start: None}",
+            "    while heap:",
+            "        _, distance, current = heappop(heap)",
+            "        if distance != best[current]:",
+            "            continue",
+            "        if current == end:",
+            "            return reconstruct_path(parent, end)",
+            "        for neighbor in neighbors(current):",
+            "            new_distance = distance + 1",
+            "            if new_distance < best.get(neighbor, float('inf')):",
+            "                best[neighbor], parent[neighbor] = new_distance, current",
+            "                heappush(heap, (new_distance + manhattan(neighbor, end), new_distance, neighbor))",
+            "    return []  # Tidak ada jalur.",
+        ]
 
     def __init__(self) -> None:
         """Beri nama algoritma dan siapkan heap kosong."""

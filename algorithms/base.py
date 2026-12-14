@@ -19,6 +19,8 @@ class Algorithm(ABC):
     melalui method protected seperti ``_count_comparison()`` dan ``_event()``.
     """
 
+    _LINE_BY_EVENT: dict[str, int] = {}
+
     def __init__(self, name: str) -> None:
         """Inisialisasi nama algoritma dan nolkan seluruh penghitung."""
         self.__name = name
@@ -59,6 +61,15 @@ class Algorithm(ABC):
         """
         self._count_step()
         return event
+
+    @abstractmethod
+    def get_code_lines(self) -> list[str]:
+        """Kembalikan baris kode yang ditampilkan di panel."""
+        ...
+
+    def get_line_for(self, event: tuple) -> int | None:
+        """Kembalikan indeks baris sesuai jenis event."""
+        return self._LINE_BY_EVENT.get(event[0])
 
     @abstractmethod
     def run(self, data: Any) -> Generator[tuple, None, None]:
