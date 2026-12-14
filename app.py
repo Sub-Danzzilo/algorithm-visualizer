@@ -139,6 +139,16 @@ class App:
         )
         self.__hint_label.pack(side=tk.RIGHT)
 
+        self.__algorithm_info_label = tk.Label(
+            self.__root,
+            bg="#EEF2F7",
+            fg="#475569",
+            anchor="w",
+            justify=tk.LEFT,
+            wraplength=880,
+        )
+        self.__algorithm_info_label.pack(fill=tk.X, padx=10, pady=(0, 4))
+
         self.__canvas.pack(fill=tk.BOTH, expand=True, padx=10, pady=4)
         self.__canvas.bind("<Button-1>", lambda event: self.__on_canvas_click(event, True))
         self.__canvas.bind("<Button-3>", lambda event: self.__on_canvas_click(event, False))
@@ -190,7 +200,21 @@ class App:
         self.__algo_combo["values"] = names
         self.__algo_var.set(names[0])
         self.__current_algo = registry[names[0]]()
+        self.__update_algorithm_info()
         self.__show_algorithm_code()
+
+    def __update_algorithm_info(self) -> None:
+        """Tampilkan deskripsi serta kompleksitas algoritma aktif."""
+        complexity = self.__current_algo.get_complexity()
+        description = self.__current_algo.get_description()
+        self.__algorithm_info_label.config(
+            text=(
+                f"{description}\n"
+                f"Waktu | Terbaik: {complexity['best']} | "
+                f"Rata-rata: {complexity['average']} | Terburuk: {complexity['worst']} | "
+                f"Ruang tambahan: {complexity['space']}"
+            )
+        )
 
     def __refresh_view(self) -> None:
         """Gambar ulang tampilan sesuai mode yang aktif."""
@@ -225,6 +249,7 @@ class App:
         if name not in registry:
             return
         self.__current_algo = registry[name]()
+        self.__update_algorithm_info()
         self.__show_algorithm_code()
         if self.__mode == "Sorting":
             self.__visualizer.draw_bars(self.__data)
