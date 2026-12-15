@@ -1,7 +1,10 @@
+
 # =====================================================================
 # models/grid.py — Grid dan GridCell untuk mode pathfinding
 # =====================================================================
 """Model grid untuk mode pathfinding. Tidak bergantung pada tkinter."""
+
+import random
 
 VALID_STATES = (
     "empty",
@@ -103,6 +106,39 @@ class Grid:
         if cell is self.__start or cell is self.__end:
             raise ValueError("Sel Start atau End tidak boleh dijadikan tembok.")
         cell.set_wall(True)
+
+    def randomize_walls(
+        self,
+        density: float = 0.25,
+        rng: random.Random | None = None,
+    ) -> None:
+        """Buat tembok secara acak sesuai tingkat kepadatan.
+
+        Parameter density menentukan peluang setiap sel menjadi tembok.
+        Posisi Start dan End selalu dilindungi.
+        """
+        if not 0 <= density <= 0.5:
+            raise ValueError(
+                "Kepadatan tembok harus berada antara 0 dan 0.5."
+            )
+
+        generator = rng if rng is not None else random.Random()
+
+        # Hapus hasil pencarian dan tembok lama.
+        self.clear_search()
+
+        for row in self.__cells:
+            for cell in row:
+                cell.set_wall(False)
+
+        # Buat tembok baru secara acak.
+        for row in self.__cells:
+            for cell in row:
+                if cell is self.__start or cell is self.__end:
+                    continue
+
+                if generator.random() < density:
+                    self.set_wall(cell.get_row(), cell.get_col())
 
     def set_start(self, row: int, col: int) -> None:
         """Tempatkan Start pada sel tertentu dan bersihkan Start lama."""
