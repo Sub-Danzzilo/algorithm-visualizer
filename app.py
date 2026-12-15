@@ -1,3 +1,4 @@
+
 # =====================================================================
 # app.py — Kelas App (jendela utama dan penghubung semua komponen)
 # =====================================================================
@@ -125,6 +126,44 @@ class App:
         self.__speed_scale.set(40)
         self.__speed_scale.pack(side=tk.LEFT, padx=(4, 12))
 
+        # Kontrol untuk fitur F3 - Tembok Acak.
+        self.__btn_random_walls = ttk.Button(
+            second_row,
+            text="Tembok Acak",
+            command=self.__on_random_walls,
+        )
+        self.__btn_random_walls.pack(side=tk.LEFT, padx=2)
+
+        self.__density_var = tk.StringVar(value="25%")
+
+        tk.Label(
+            second_row,
+            text="Kepadatan",
+            bg="#EEF2F7",
+        ).pack(side=tk.LEFT, padx=(8, 2))
+
+        self.__density_scale = tk.Scale(
+            second_row,
+            from_=10,
+            to=40,
+            orient=tk.HORIZONTAL,
+            length=110,
+            showvalue=False,
+            bg="#EEF2F7",
+            highlightthickness=0,
+            command=self.__on_density_change,
+        )
+        self.__density_scale.set(25)
+        self.__density_scale.pack(side=tk.LEFT, padx=(2, 4))
+
+        self.__density_label = tk.Label(
+            second_row,
+            textvariable=self.__density_var,
+            bg="#EEF2F7",
+            width=4,
+        )
+        self.__density_label.pack(side=tk.LEFT, padx=(0, 8))
+
         self.__btn_set_start = ttk.Button(
             second_row,
             text="Set Start",
@@ -218,6 +257,7 @@ class App:
         grid.set_start(7, 2)
         grid.set_end(7, 27)
         return grid
+
     def __algorithm_registry(self) -> dict:
         """Kembalikan dictionary nama -> kelas sesuai mode aktif."""
         if self.__mode == "Sorting":
@@ -319,6 +359,31 @@ class App:
             self.__visualizer.draw_grid(self.__grid)
 
         self.__current_algo.reset_stats()
+        self.__update_stats_label()
+        self.__update_hint()
+
+    def __on_random_walls(self) -> None:
+        """Buat tembok acak sesuai kepadatan yang dipilih."""
+        if self.__running or self.__mode != "Pathfinding":
+            return
+
+        self.__placing = None
+        self.__last_cell = None
+        self.__drag_changed = False
+
+        try:
+            density = float(self.__density_scale.get()) / 100
+            self.__grid.randomize_walls(density=density)
+        except ValueError as error:
+            messagebox.showerror(
+                "Tembok Acak",
+                str(error),
+                parent=self.__root,
+            )
+            return
+
+        self.__current_algo.reset_stats()
+        self.__visualizer.refresh_grid()
         self.__update_stats_label()
         self.__update_hint()
 
@@ -500,6 +565,13 @@ class App:
         )
         self.__btn_set_start.config(state=endpoint_state)
         self.__btn_set_end.config(state=endpoint_state)
+
+        # Fitur Tembok Acak hanya tersedia saat mode Pathfinding dan tidak animasi.
+        random_walls_state = (
+            tk.NORMAL if idle and self.__mode == "Pathfinding" else tk.DISABLED
+        )
+        self.__btn_random_walls.config(state=random_walls_state)
+        self.__density_scale.config(state=random_walls_state)
 
         self.__btn_shuffle.config(
             text="Bersihkan Grid" if self.__mode == "Pathfinding" else "Shuffle"
@@ -685,6 +757,7 @@ class App:
 
         dialog.wait_window()
         return result["names"] or []
+
     def __on_set_start(self) -> None:
         """Masuk mode penempatan sel Start."""
         if self.__running or self.__mode != "Pathfinding":
@@ -709,6 +782,15 @@ class App:
             self.__visualizer.set_speed(int(float(value)))
         except (TypeError, ValueError):
             return
+
+    def __on_density_change(self, value: str) -> None:
+        """Perbarui label persentase kepadatan tembok."""
+        try:
+            percentage = int(float(value))
+        except (TypeError, ValueError):
+            return
+
+        self.__density_var.set(f"{percentage}%")
 
     def __on_canvas_click(self, event, adding_wall: bool) -> None:
         """Tangani klik kiri/kanan canvas pada mode pathfinding."""
@@ -818,3 +900,7 @@ class App:
 
         self.__last_cell = None
         self.__drag_changed = False
+
+if __name__ == "__main__":
+    app = App()
+    app.run_app()

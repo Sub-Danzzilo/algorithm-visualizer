@@ -83,6 +83,7 @@ class Grid {
   + in_bounds(r, c) : bool
   + get_cell(r, c) : GridCell
   + set_wall(r, c) : void
+  + randomize_walls(density : float = 0.25, rng : random.Random = None) : void
   + set_start(r, c) : void
   + set_end(r, c) : void
   + get_start() : GridCell
@@ -187,6 +188,9 @@ class App {
   - __placing : str
   - __last_cell : tuple[int, int] | None
   - __drag_changed : bool
+  - __btn_random_walls : Button
+  - __density_scale : Scale
+  - __density_var : StringVar
   + run_app() : void
   - __build_ui() : void
   - __on_start() : void
@@ -195,6 +199,8 @@ class App {
   - __on_select_algorithm() : void
   - __on_mode_change() : void
   - __on_shuffle() : void
+  - __on_random_walls() : void
+  - __on_density_change(value : str) : void
   - __on_export() : void
   - __on_race() : void
   - __on_canvas_click(event, adding_wall : bool) : void
