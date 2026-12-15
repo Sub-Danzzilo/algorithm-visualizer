@@ -1,4 +1,3 @@
-
 # AGENTS.md — Algorithm Visualizer
 
 Panduan untuk AI agent yang mengerjakan proyek ini. **Baca seluruh file ini sebelum menulis kode.**
@@ -148,3 +147,18 @@ Catatan perilaku: Mode Race hanya mendukung algoritma sorting karena `start_race
 - App menyediakan tombol Tembok Acak dan slider kepadatan 10%–40% yang hanya aktif pada mode Pathfinding ketika animasi tidak berjalan.
 - Setelah tembok dibuat, `Visualizer.refresh_grid()` memperbarui tampilan, kemudian statistik dan petunjuk diperbarui.
 - Pengujian fitur terdapat di `tests/test_grid.py`.
+
+**F4 — Slider Jumlah Data**
+
+- App memiliki atribut private `__data_size` untuk menyimpan jumlah data sorting yang sedang dipilih.
+- Jumlah data minimum adalah 10, maksimum 80, dan nilai awal 30.
+- App menyediakan slider horizontal **Jumlah Data** dengan rentang 10–80 dan label yang menampilkan jumlah data saat ini.
+- Slider hanya aktif ketika mode Sorting dipilih dan animasi tidak sedang berjalan. Pada mode Pathfinding, slider dinonaktifkan.
+- Ketika nilai slider berubah menjadi jumlah data yang berbeda, App memperbarui `__data_size`, membuat data acak baru melalui `__prepare_data()`, mereset statistik algoritma aktif, dan menggambar ulang batang.
+- `__prepare_data()` menggunakan `__data_size` sebagai jumlah elemen, bukan angka tetap. Dengan demikian, fitur Shuffle dan Mode Race menggunakan jumlah data yang sedang dipilih.
+- Perubahan slider yang menghasilkan jumlah data integer yang sama tidak memicu pembuatan ulang data atau penggambaran ulang.
+- Semua racer pada Mode Race menggunakan data yang sama jumlahnya dengan pilihan slider saat Race dijalankan.
+- Tampilan batang menyesuaikan jumlah elemen hingga 80 agar data tetap dapat dibaca.
+- Jika jumlah data lebih dari 60, App menampilkan petunjuk bahwa algoritma sorting dengan kompleksitas O(n²), seperti Bubble Sort, Selection Sort, dan Insertion Sort, dapat berjalan lebih lambat.
+- Perubahan jumlah data mereset statistik algoritma aktif, tetapi tidak menghapus riwayat statistik yang sudah tersimpan.
+- Class diagram diperbarui dengan atribut `__data_size`, widget slider dan label jumlah data, serta method `__on_data_size_change(value)`.

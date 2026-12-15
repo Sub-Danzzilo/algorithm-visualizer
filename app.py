@@ -1,7 +1,4 @@
 
-# =====================================================================
-# app.py — Kelas App (jendela utama dan penghubung semua komponen)
-# =====================================================================
 """Jendela utama aplikasi dan penghubung UI, algoritma, serta layanan."""
 
 import random
@@ -17,6 +14,11 @@ from ui import Visualizer
 from ui.code_panel import CodePanel
 
 
+MIN_DATA_SIZE = 10
+MAX_DATA_SIZE = 80
+DEFAULT_DATA_SIZE = 30
+
+
 class App:
     """Menyusun toolbar, canvas, serta mengatur alur animasi dan statistik."""
 
@@ -25,6 +27,7 @@ class App:
         self.__root = tk.Tk()
         self.__stats = StatsManager()
         self.__mode = "Sorting"
+        self.__data_size = DEFAULT_DATA_SIZE
         self.__data: list[int] = []
         self.__grid = self.__prepare_grid()
         self.__race: RaceController | None = None
@@ -51,7 +54,6 @@ class App:
         self.__build_ui()
         self.__prepare_data()
         self.__refresh_algorithm_choices()
-        # Selesaikan layout agar ukuran canvas yang dipakai menggambar sudah akurat.
         self.__root.update_idletasks()
         self.__refresh_view()
         self.__update_stats_label()
@@ -82,7 +84,10 @@ class App:
             values=["Sorting", "Pathfinding"],
         )
         self.__mode_combo.pack(side=tk.LEFT, padx=(4, 12))
-        self.__mode_combo.bind("<<ComboboxSelected>>", self.__on_mode_change)
+        self.__mode_combo.bind(
+            "<<ComboboxSelected>>",
+            self.__on_mode_change,
+        )
 
         tk.Label(toolbar, text="Algoritma", bg="#EEF2F7").pack(side=tk.LEFT)
         self.__algo_var = tk.StringVar()
@@ -93,25 +98,62 @@ class App:
             width=17,
         )
         self.__algo_combo.pack(side=tk.LEFT, padx=(4, 12))
-        self.__algo_combo.bind("<<ComboboxSelected>>", self.__on_select_algorithm)
+        self.__algo_combo.bind(
+            "<<ComboboxSelected>>",
+            self.__on_select_algorithm,
+        )
 
-        self.__btn_start = ttk.Button(toolbar, text="Start", command=self.__on_start)
+        self.__btn_start = ttk.Button(
+            toolbar,
+            text="Start",
+            command=self.__on_start,
+        )
         self.__btn_start.pack(side=tk.LEFT, padx=2)
-        self.__btn_pause = ttk.Button(toolbar, text="Pause", command=self.__on_pause)
+
+        self.__btn_pause = ttk.Button(
+            toolbar,
+            text="Pause",
+            command=self.__on_pause,
+        )
         self.__btn_pause.pack(side=tk.LEFT, padx=2)
-        self.__btn_reset = ttk.Button(toolbar, text="Reset", command=self.__on_reset)
+
+        self.__btn_reset = ttk.Button(
+            toolbar,
+            text="Reset",
+            command=self.__on_reset,
+        )
         self.__btn_reset.pack(side=tk.LEFT, padx=2)
-        self.__btn_shuffle = ttk.Button(toolbar, text="Shuffle", command=self.__on_shuffle)
+
+        self.__btn_shuffle = ttk.Button(
+            toolbar,
+            text="Shuffle",
+            command=self.__on_shuffle,
+        )
         self.__btn_shuffle.pack(side=tk.LEFT, padx=2)
-        self.__btn_race = ttk.Button(toolbar, text="Race", command=self.__on_race)
+
+        self.__btn_race = ttk.Button(
+            toolbar,
+            text="Race",
+            command=self.__on_race,
+        )
         self.__btn_race.pack(side=tk.LEFT, padx=2)
-        self.__btn_export = ttk.Button(toolbar, text="Export CSV", command=self.__on_export)
+
+        self.__btn_export = ttk.Button(
+            toolbar,
+            text="Export CSV",
+            command=self.__on_export,
+        )
         self.__btn_export.pack(side=tk.LEFT, padx=2)
 
         second_row = tk.Frame(self.__root, bg="#EEF2F7")
         second_row.pack(fill=tk.X, padx=10, pady=(0, 4))
 
-        tk.Label(second_row, text="Kecepatan", bg="#EEF2F7").pack(side=tk.LEFT)
+        tk.Label(
+            second_row,
+            text="Kecepatan",
+            bg="#EEF2F7",
+        ).pack(side=tk.LEFT)
+
         self.__speed_scale = tk.Scale(
             second_row,
             from_=200,
@@ -187,6 +229,43 @@ class App:
         )
         self.__hint_label.pack(side=tk.RIGHT)
 
+        # Kontrol F4 - Slider Jumlah Data.
+        data_row = tk.Frame(self.__root, bg="#EEF2F7")
+        data_row.pack(fill=tk.X, padx=10, pady=(0, 4))
+
+        tk.Label(
+            data_row,
+            text="Jumlah Data",
+            bg="#EEF2F7",
+        ).pack(side=tk.LEFT)
+
+        self.__data_size_scale = tk.Scale(
+            data_row,
+            from_=MIN_DATA_SIZE,
+            to=MAX_DATA_SIZE,
+            resolution=1,
+            orient=tk.HORIZONTAL,
+            length=220,
+            showvalue=False,
+            bg="#EEF2F7",
+            highlightthickness=0,
+            command=self.__on_data_size_change,
+        )
+        self.__data_size_scale.set(self.__data_size)
+        self.__data_size_scale.pack(side=tk.LEFT, padx=(4, 8))
+
+        self.__data_size_var = tk.StringVar(
+            value=str(self.__data_size),
+        )
+        self.__data_size_label = tk.Label(
+            data_row,
+            textvariable=self.__data_size_var,
+            bg="#EEF2F7",
+            fg="#10234A",
+            width=4,
+        )
+        self.__data_size_label.pack(side=tk.LEFT)
+
         self.__algorithm_info_label = tk.Label(
             self.__root,
             bg="#EEF2F7",
@@ -195,9 +274,18 @@ class App:
             justify=tk.LEFT,
             wraplength=880,
         )
-        self.__algorithm_info_label.pack(fill=tk.X, padx=10, pady=(0, 4))
+        self.__algorithm_info_label.pack(
+            fill=tk.X,
+            padx=10,
+            pady=(0, 4),
+        )
 
-        self.__canvas.pack(fill=tk.BOTH, expand=True, padx=10, pady=4)
+        self.__canvas.pack(
+            fill=tk.BOTH,
+            expand=True,
+            padx=10,
+            pady=4,
+        )
 
         # Event klik kiri dan kanan untuk menggambar atau menghapus tembok.
         self.__canvas.bind(
@@ -220,20 +308,37 @@ class App:
         )
 
         # Event ketika tombol mouse dilepaskan.
-        self.__canvas.bind("<ButtonRelease-1>", self.__on_canvas_release)
-        self.__canvas.bind("<ButtonRelease-3>", self.__on_canvas_release)
+        self.__canvas.bind(
+            "<ButtonRelease-1>",
+            self.__on_canvas_release,
+        )
+        self.__canvas.bind(
+            "<ButtonRelease-3>",
+            self.__on_canvas_release,
+        )
 
         self.__visualizer.set_speed(40)
         self.__visualizer.set_on_step(self.__on_step)
         self.__visualizer.set_on_event(self.__on_event)
         self.__visualizer.set_on_finish(self.__on_finish)
-        self.__canvas.bind("<Configure>", self.__on_canvas_configure)
+        self.__canvas.bind(
+            "<Configure>",
+            self.__on_canvas_configure,
+        )
 
         self.__code_panel = CodePanel(self.__root)
-        self.__code_panel.pack(fill=tk.X, padx=10, pady=(0, 4))
+        self.__code_panel.pack(
+            fill=tk.X,
+            padx=10,
+            pady=(0, 4),
+        )
 
         status_frame = tk.Frame(self.__root, bg="#EEF2F7")
-        status_frame.pack(fill=tk.X, padx=10, pady=(0, 10))
+        status_frame.pack(
+            fill=tk.X,
+            padx=10,
+            pady=(0, 10),
+        )
 
         self.__stats_label = tk.Label(
             status_frame,
@@ -248,8 +353,11 @@ class App:
     # Data awal
     # ------------------------------------------------------------------
     def __prepare_data(self) -> None:
-        """Buat data sorting acak baru."""
-        self.__data = [random.randint(5, 100) for _ in range(30)]
+        """Buat data sorting acak sesuai jumlah yang dipilih."""
+        self.__data = [
+            random.randint(5, 100)
+            for _ in range(self.__data_size)
+        ]
 
     def __prepare_grid(self) -> Grid:
         """Buat grid pathfinding baru beserta penanda Start dan End."""
@@ -283,7 +391,8 @@ class App:
             text=(
                 f"{description}\n"
                 f"Waktu | Terbaik: {complexity['best']} | "
-                f"Rata-rata: {complexity['average']} | Terburuk: {complexity['worst']} | "
+                f"Rata-rata: {complexity['average']} | "
+                f"Terburuk: {complexity['worst']} | "
                 f"Ruang tambahan: {complexity['space']}"
             )
         )
@@ -359,6 +468,7 @@ class App:
             self.__visualizer.draw_grid(self.__grid)
 
         self.__current_algo.reset_stats()
+        self.__race = None
         self.__update_stats_label()
         self.__update_hint()
 
@@ -394,14 +504,20 @@ class App:
 
         if self.__mode == "Sorting":
             if len(self.__data) < 2:
-                messagebox.showwarning("Start", "Data terlalu kecil untuk diurutkan.")
+                messagebox.showwarning(
+                    "Start",
+                    "Data terlalu kecil untuk diurutkan.",
+                )
                 return
 
             self.__visualizer.draw_bars(self.__data)
             generator = self.__current_algo.run(list(self.__data))
 
         else:
-            if self.__grid.get_start() is None or self.__grid.get_end() is None:
+            if (
+                self.__grid.get_start() is None
+                or self.__grid.get_end() is None
+            ):
                 messagebox.showwarning(
                     "Start",
                     "Tempatkan sel Start dan End pada grid terlebih dahulu.",
@@ -477,7 +593,9 @@ class App:
                 f"{algo.get_name()}: {algo.get_steps()}"
                 for algo in self.__race.get_racers()
             ]
-            self.__stats_label.config(text="Balapan | " + " | ".join(parts))
+            self.__stats_label.config(
+                text="Balapan | " + " | ".join(parts),
+            )
             return
 
         self.__update_stats_label()
@@ -549,10 +667,18 @@ class App:
 
         self.__btn_start.config(state=normal)
         self.__btn_shuffle.config(state=normal)
-        self.__mode_combo.config(state="readonly" if idle else "disabled")
-        self.__algo_combo.config(state="readonly" if idle else "disabled")
+        self.__mode_combo.config(
+            state="readonly" if idle else "disabled",
+        )
+        self.__algo_combo.config(
+            state="readonly" if idle else "disabled",
+        )
 
-        race_state = tk.NORMAL if idle and self.__mode == "Sorting" else tk.DISABLED
+        race_state = (
+            tk.NORMAL
+            if idle and self.__mode == "Sorting"
+            else tk.DISABLED
+        )
         self.__btn_race.config(state=race_state)
 
         self.__btn_pause.config(
@@ -561,20 +687,36 @@ class App:
         )
 
         endpoint_state = (
-            tk.NORMAL if idle and self.__mode == "Pathfinding" else tk.DISABLED
+            tk.NORMAL
+            if idle and self.__mode == "Pathfinding"
+            else tk.DISABLED
         )
         self.__btn_set_start.config(state=endpoint_state)
         self.__btn_set_end.config(state=endpoint_state)
 
         # Fitur Tembok Acak hanya tersedia saat mode Pathfinding dan tidak animasi.
         random_walls_state = (
-            tk.NORMAL if idle and self.__mode == "Pathfinding" else tk.DISABLED
+            tk.NORMAL
+            if idle and self.__mode == "Pathfinding"
+            else tk.DISABLED
         )
         self.__btn_random_walls.config(state=random_walls_state)
         self.__density_scale.config(state=random_walls_state)
 
+        # F4 - Slider Jumlah Data hanya tersedia saat Sorting dan idle.
+        data_size_state = (
+            tk.NORMAL
+            if idle and self.__mode == "Sorting"
+            else tk.DISABLED
+        )
+        self.__data_size_scale.config(state=data_size_state)
+
         self.__btn_shuffle.config(
-            text="Bersihkan Grid" if self.__mode == "Pathfinding" else "Shuffle"
+            text=(
+                "Bersihkan Grid"
+                if self.__mode == "Pathfinding"
+                else "Shuffle"
+            )
         )
 
     def __update_hint(self) -> None:
@@ -585,7 +727,14 @@ class App:
                 "Reset untuk membatalkan."
             )
         elif self.__mode == "Sorting":
-            text = "Pilih algoritma lalu Start. Tombol Race menjalankan 2-3 algoritma."
+            text = (
+                "Pilih algoritma lalu Start. "
+                "Tombol Race menjalankan 2-3 algoritma."
+            )
+
+            if self.__data_size > 60:
+                text += " Peringatan: data >60 dapat memperlambat O(n²)."
+
         elif self.__placing == "start":
             text = "Klik sel grid untuk menempatkan Start."
         elif self.__placing == "end":
@@ -599,6 +748,40 @@ class App:
         self.__hint_label.config(text=text)
 
     # ------------------------------------------------------------------
+    # F4 - Pengaturan jumlah data sorting
+    # ------------------------------------------------------------------
+    def __on_data_size_change(self, value: str) -> None:
+        """Buat ulang data saat jumlah data pada slider berubah."""
+        if self.__running or self.__mode != "Sorting":
+            return
+
+        try:
+            new_size = int(float(value))
+        except (TypeError, ValueError):
+            return
+
+        # Hindari membuat ulang data jika angka bulat tidak berubah.
+        if new_size == self.__data_size:
+            return
+
+        if not MIN_DATA_SIZE <= new_size <= MAX_DATA_SIZE:
+            return
+
+        self.__data_size = new_size
+        self.__data_size_var.set(str(new_size))
+
+        self.__prepare_data()
+        self.__current_algo.reset_stats()
+        self.__race = None
+
+        # draw_bars juga menghentikan state visualisasi dan mereset elapsed.
+        self.__visualizer.draw_bars(self.__data)
+
+        self.__update_stats_label()
+        self.__update_buttons()
+        self.__update_hint()
+
+    # ------------------------------------------------------------------
     # Export, mode race, dan interaksi grid
     # ------------------------------------------------------------------
     def __on_export(self) -> None:
@@ -609,7 +792,9 @@ class App:
                 title="Simpan statistik",
                 defaultextension=".csv",
                 filetypes=[("CSV", "*.csv")],
-                initialfile=time.strftime("hasil_%Y%m%d_%H%M%S.csv"),
+                initialfile=time.strftime(
+                    "hasil_%Y%m%d_%H%M%S.csv",
+                ),
             )
 
             if not path:
@@ -623,7 +808,11 @@ class App:
             )
 
         except StatsManagerError as error:
-            messagebox.showwarning("Export CSV", str(error), parent=self.__root)
+            messagebox.showwarning(
+                "Export CSV",
+                str(error),
+                parent=self.__root,
+            )
 
         except OSError as error:
             messagebox.showerror(
@@ -656,10 +845,15 @@ class App:
             for name in names:
                 controller.add_racer(SORTING_ALGORITHMS[name]())
 
+            # Race menggunakan data dengan jumlah sesuai slider F4.
             controller.start_race(self.__data)
 
         except (TypeError, ValueError) as error:
-            messagebox.showerror("Mode Race", str(error), parent=self.__root)
+            messagebox.showerror(
+                "Mode Race",
+                str(error),
+                parent=self.__root,
+            )
             return
 
         self.__race = controller
@@ -672,7 +866,9 @@ class App:
         self.__update_buttons()
         self.__stats_label.config(text="Balapan berjalan...")
         self.__update_hint()
-        self.__code_panel.show_code(["Kode tidak ditampilkan saat balapan."])
+        self.__code_panel.show_code(
+            ["Kode tidak ditampilkan saat balapan."],
+        )
         self.__visualizer.start_race(controller)
 
     def __ask_race_selection(self) -> list:
@@ -703,7 +899,12 @@ class App:
                 frame,
                 text=f"Racer {index + 1}",
                 bg="#F8FAFC",
-            ).grid(row=index, column=0, sticky="w", pady=3)
+            ).grid(
+                row=index,
+                column=0,
+                sticky="w",
+                pady=3,
+            )
 
             combo = ttk.Combobox(
                 frame,
@@ -711,7 +912,12 @@ class App:
                 state="readonly",
                 width=20,
             )
-            combo.grid(row=index, column=1, padx=(8, 0), pady=3)
+            combo.grid(
+                row=index,
+                column=1,
+                padx=(8, 0),
+                pady=3,
+            )
             combo.set(names[index] if index < 2 else "")
             combos.append(combo)
 
@@ -719,7 +925,11 @@ class App:
 
         def confirm() -> None:
             """Validasi pilihan lalu tutup dialog."""
-            chosen = [combo.get() for combo in combos if combo.get()]
+            chosen = [
+                combo.get()
+                for combo in combos
+                if combo.get()
+            ]
 
             if len(chosen) != len(set(chosen)):
                 messagebox.showwarning(
@@ -741,7 +951,11 @@ class App:
             dialog.destroy()
 
         buttons = tk.Frame(dialog, bg="#F8FAFC")
-        buttons.pack(padx=14, pady=(6, 12), fill=tk.X)
+        buttons.pack(
+            padx=14,
+            pady=(6, 12),
+            fill=tk.X,
+        )
 
         ttk.Button(
             buttons,
@@ -797,7 +1011,10 @@ class App:
         if self.__mode != "Pathfinding" or self.__running:
             return
 
-        position = self.__visualizer.cell_from_point(event.x, event.y)
+        position = self.__visualizer.cell_from_point(
+            event.x,
+            event.y,
+        )
 
         if position is None:
             return
@@ -858,7 +1075,10 @@ class App:
         if self.__placing is not None:
             return
 
-        position = self.__visualizer.cell_from_point(event.x, event.y)
+        position = self.__visualizer.cell_from_point(
+            event.x,
+            event.y,
+        )
 
         if position is None:
             return
@@ -900,6 +1120,7 @@ class App:
 
         self.__last_cell = None
         self.__drag_changed = False
+
 
 if __name__ == "__main__":
     app = App()

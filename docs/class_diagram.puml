@@ -183,6 +183,10 @@ class App {
   - __race : RaceController
   - __mode : str
   - __data : list
+  - __data_size : int
+  - __data_size_scale : Scale
+  - __data_size_var : StringVar
+  - __data_size_label : Label
   - __grid : Grid
   - __running : bool
   - __placing : str
@@ -201,12 +205,21 @@ class App {
   - __on_shuffle() : void
   - __on_random_walls() : void
   - __on_density_change(value : str) : void
+  - __on_data_size_change(value : str) : void
   - __on_export() : void
   - __on_race() : void
   - __on_canvas_click(event, adding_wall : bool) : void
   - __on_canvas_drag(event, adding_wall : bool) : void
   - __on_canvas_release(event) : void
   - __on_canvas_configure(event) : void
+}
+
+class CodePanel {
+  - __text : Text
+  - __lines : list
+  + show_code(lines : list) : void
+  + highlight(line_index : int | None) : void
+  + clear() : void
 }
 
 Algorithm <|-- SortingAlgorithm
@@ -232,14 +245,6 @@ App --> Algorithm : uses (polymorphism)
 RaceController "1" o-- "2..3" Algorithm
 StatsManager ..> Algorithm : records
 PathfindingAlgorithm ..> Grid : uses
-
-class CodePanel {
-    - __text : Text
-    - __lines : list
-    + show_code(lines : list) : void
-    + highlight(line_index : int | None) : void
-    + clear() : void
-}
 
 App *-- CodePanel
 
