@@ -12,6 +12,7 @@ from models.grid import Grid
 from services import RaceController, StatsManager, StatsManagerError
 from ui import Visualizer
 from ui.code_panel import CodePanel
+from ui.theme import DarkTheme, LightTheme, Theme
 
 
 MIN_DATA_SIZE = 10
@@ -25,6 +26,12 @@ class App:
     def __init__(self) -> None:
         """Siapkan jendela utama dan seluruh state aplikasi."""
         self.__root = tk.Tk()
+
+        # State tema aplikasi. Tema awal adalah Light.
+        self.__theme: Theme = LightTheme()
+        self.__style = ttk.Style(self.__root)
+        self.__style.theme_use("clam")
+
         self.__stats = StatsManager()
         self.__mode = "Sorting"
         self.__data_size = DEFAULT_DATA_SIZE
@@ -40,13 +47,16 @@ class App:
 
         self.__canvas = tk.Canvas(
             self.__root,
-            bg="#FFFFFF",
+            bg=self.__theme.get_color("canvas_bg"),
             width=1000,
             height=440,
             highlightthickness=1,
-            highlightbackground="#CBD5E1",
+            highlightbackground=self.__theme.get_color("canvas_border"),
         )
+
         self.__visualizer = Visualizer(self.__canvas, self.__root)
+        self.__visualizer.set_theme(self.__theme)
+
         self.__current_algo: Algorithm = SORTING_ALGORITHMS["Bubble Sort"]()
 
     def run_app(self) -> None:
@@ -54,6 +64,7 @@ class App:
         self.__build_ui()
         self.__prepare_data()
         self.__refresh_algorithm_choices()
+        self.__apply_theme()
         self.__root.update_idletasks()
         self.__refresh_view()
         self.__update_stats_label()
@@ -66,15 +77,22 @@ class App:
     # ------------------------------------------------------------------
     def __build_ui(self) -> None:
         """Susun toolbar, canvas besar, dan label statistik."""
+        window_bg = self.__theme.get_color("window_bg")
+
         self.__root.title("Algorithm Visualizer")
         self.__root.geometry("1040x680")
         self.__root.minsize(920, 620)
-        self.__root.configure(bg="#EEF2F7")
+        self.__root.configure(bg=window_bg)
 
-        toolbar = tk.Frame(self.__root, bg="#EEF2F7")
+        toolbar = tk.Frame(self.__root, bg=window_bg)
         toolbar.pack(fill=tk.X, padx=10, pady=(10, 4))
 
-        tk.Label(toolbar, text="Mode", bg="#EEF2F7").pack(side=tk.LEFT)
+        tk.Label(
+            toolbar,
+            text="Mode",
+            bg=window_bg,
+        ).pack(side=tk.LEFT)
+
         self.__mode_var = tk.StringVar(value="Sorting")
         self.__mode_combo = ttk.Combobox(
             toolbar,
@@ -89,7 +107,12 @@ class App:
             self.__on_mode_change,
         )
 
-        tk.Label(toolbar, text="Algoritma", bg="#EEF2F7").pack(side=tk.LEFT)
+        tk.Label(
+            toolbar,
+            text="Algoritma",
+            bg=window_bg,
+        ).pack(side=tk.LEFT)
+
         self.__algo_var = tk.StringVar()
         self.__algo_combo = ttk.Combobox(
             toolbar,
@@ -145,13 +168,21 @@ class App:
         )
         self.__btn_export.pack(side=tk.LEFT, padx=2)
 
-        second_row = tk.Frame(self.__root, bg="#EEF2F7")
+        # Tombol untuk mengganti tema aplikasi.
+        self.__btn_toggle_theme = ttk.Button(
+            toolbar,
+            text="Mode Gelap",
+            command=self.__on_toggle_theme,
+        )
+        self.__btn_toggle_theme.pack(side=tk.LEFT, padx=2)
+
+        second_row = tk.Frame(self.__root, bg=window_bg)
         second_row.pack(fill=tk.X, padx=10, pady=(0, 4))
 
         tk.Label(
             second_row,
             text="Kecepatan",
-            bg="#EEF2F7",
+            bg=window_bg,
         ).pack(side=tk.LEFT)
 
         self.__speed_scale = tk.Scale(
@@ -161,7 +192,7 @@ class App:
             orient=tk.HORIZONTAL,
             length=170,
             showvalue=False,
-            bg="#EEF2F7",
+            bg=window_bg,
             highlightthickness=0,
             command=self.__on_speed_change,
         )
@@ -181,7 +212,7 @@ class App:
         tk.Label(
             second_row,
             text="Kepadatan",
-            bg="#EEF2F7",
+            bg=window_bg,
         ).pack(side=tk.LEFT, padx=(8, 2))
 
         self.__density_scale = tk.Scale(
@@ -191,7 +222,7 @@ class App:
             orient=tk.HORIZONTAL,
             length=110,
             showvalue=False,
-            bg="#EEF2F7",
+            bg=window_bg,
             highlightthickness=0,
             command=self.__on_density_change,
         )
@@ -201,7 +232,7 @@ class App:
         self.__density_label = tk.Label(
             second_row,
             textvariable=self.__density_var,
-            bg="#EEF2F7",
+            bg=window_bg,
             width=4,
         )
         self.__density_label.pack(side=tk.LEFT, padx=(0, 8))
@@ -223,20 +254,20 @@ class App:
         self.__hint_label = tk.Label(
             second_row,
             text="",
-            bg="#EEF2F7",
-            fg="#475569",
+            bg=window_bg,
+            fg=self.__theme.get_color("muted_text"),
             anchor="e",
         )
         self.__hint_label.pack(side=tk.RIGHT)
 
         # Kontrol F4 - Slider Jumlah Data.
-        data_row = tk.Frame(self.__root, bg="#EEF2F7")
+        data_row = tk.Frame(self.__root, bg=window_bg)
         data_row.pack(fill=tk.X, padx=10, pady=(0, 4))
 
         tk.Label(
             data_row,
             text="Jumlah Data",
-            bg="#EEF2F7",
+            bg=window_bg,
         ).pack(side=tk.LEFT)
 
         self.__data_size_scale = tk.Scale(
@@ -247,7 +278,7 @@ class App:
             orient=tk.HORIZONTAL,
             length=220,
             showvalue=False,
-            bg="#EEF2F7",
+            bg=window_bg,
             highlightthickness=0,
             command=self.__on_data_size_change,
         )
@@ -257,19 +288,20 @@ class App:
         self.__data_size_var = tk.StringVar(
             value=str(self.__data_size),
         )
+
         self.__data_size_label = tk.Label(
             data_row,
             textvariable=self.__data_size_var,
-            bg="#EEF2F7",
-            fg="#10234A",
+            bg=window_bg,
+            fg=self.__theme.get_color("text"),
             width=4,
         )
         self.__data_size_label.pack(side=tk.LEFT)
 
         self.__algorithm_info_label = tk.Label(
             self.__root,
-            bg="#EEF2F7",
-            fg="#475569",
+            bg=window_bg,
+            fg=self.__theme.get_color("muted_text"),
             anchor="w",
             justify=tk.LEFT,
             wraplength=880,
@@ -321,19 +353,23 @@ class App:
         self.__visualizer.set_on_step(self.__on_step)
         self.__visualizer.set_on_event(self.__on_event)
         self.__visualizer.set_on_finish(self.__on_finish)
+
         self.__canvas.bind(
             "<Configure>",
             self.__on_canvas_configure,
         )
 
-        self.__code_panel = CodePanel(self.__root)
+        self.__code_panel = CodePanel(
+            self.__root,
+            self.__theme,
+        )
         self.__code_panel.pack(
             fill=tk.X,
             padx=10,
             pady=(0, 4),
         )
 
-        status_frame = tk.Frame(self.__root, bg="#EEF2F7")
+        status_frame = tk.Frame(self.__root, bg=window_bg)
         status_frame.pack(
             fill=tk.X,
             padx=10,
@@ -343,11 +379,187 @@ class App:
         self.__stats_label = tk.Label(
             status_frame,
             text="",
-            bg="#EEF2F7",
+            bg=window_bg,
+            fg=self.__theme.get_color("text"),
             anchor="w",
             font=("Consolas", 10),
         )
         self.__stats_label.pack(side=tk.LEFT)
+
+    # ------------------------------------------------------------------
+    # Pengaturan tema
+    # ------------------------------------------------------------------
+    def __on_toggle_theme(self) -> None:
+        """Ganti tema terang dan gelap saat aplikasi tidak berjalan."""
+        if self.__running:
+            return
+
+        if self.__theme.get_name() == "Light":
+            self.__theme = DarkTheme()
+        else:
+            self.__theme = LightTheme()
+
+        self.__apply_theme()
+
+        self.__visualizer.set_theme(self.__theme)
+        self.__code_panel.set_theme(self.__theme)
+
+        # Gambar ulang tampilan dengan tema baru.
+        self.__visualizer.redraw()
+
+        self.__btn_toggle_theme.config(
+            text=(
+                "Mode Terang"
+                if self.__theme.get_name() == "Dark"
+                else "Mode Gelap"
+            )
+        )
+
+    def __apply_theme(self, widget: tk.Misc | None = None) -> None:
+        """Terapkan warna tema pada jendela dan seluruh widget."""
+        theme = self.__theme
+
+        if widget is None:
+            widget = self.__root
+
+            self.__root.configure(
+                bg=theme.get_color("window_bg"),
+            )
+
+            # Pengaturan gaya untuk seluruh widget ttk.
+            self.__style.configure(
+                "TButton",
+                background=theme.get_color("panel_bg"),
+                foreground=theme.get_color("text"),
+                bordercolor=theme.get_color("canvas_border"),
+                lightcolor=theme.get_color("panel_bg"),
+                darkcolor=theme.get_color("canvas_border"),
+                padding=5,
+            )
+
+            self.__style.map(
+                "TButton",
+                background=[
+                    ("disabled", theme.get_color("window_bg")),
+                    ("active", theme.get_color("canvas_border")),
+                ],
+                foreground=[
+                    ("disabled", theme.get_color("muted_text")),
+                    ("active", theme.get_color("text")),
+                ],
+            )
+
+            self.__style.configure(
+                "TCombobox",
+                fieldbackground=theme.get_color("panel_bg"),
+                background=theme.get_color("panel_bg"),
+                foreground=theme.get_color("text"),
+                arrowcolor=theme.get_color("text"),
+                bordercolor=theme.get_color("canvas_border"),
+                lightcolor=theme.get_color("panel_bg"),
+                darkcolor=theme.get_color("canvas_border"),
+            )
+
+            self.__style.map(
+                "TCombobox",
+                fieldbackground=[
+                    ("readonly", theme.get_color("panel_bg")),
+                    ("disabled", theme.get_color("window_bg")),
+                ],
+                foreground=[
+                    ("readonly", theme.get_color("text")),
+                    ("disabled", theme.get_color("muted_text")),
+                ],
+                selectbackground=[
+                    ("readonly", theme.get_color("canvas_border")),
+                ],
+                selectforeground=[
+                    ("readonly", theme.get_color("text")),
+                ],
+            )
+
+            # Warna daftar dropdown Combobox.
+            self.__root.option_add(
+                "*TCombobox*Listbox.background",
+                theme.get_color("panel_bg"),
+            )
+            self.__root.option_add(
+                "*TCombobox*Listbox.foreground",
+                theme.get_color("text"),
+            )
+            self.__root.option_add(
+                "*TCombobox*Listbox.selectBackground",
+                theme.get_color("canvas_border"),
+            )
+            self.__root.option_add(
+                "*TCombobox*Listbox.selectForeground",
+                theme.get_color("text"),
+            )
+
+        # Atur warna widget saat ini.
+        try:
+            if isinstance(widget, tk.Tk):
+                widget.configure(
+                    bg=theme.get_color("window_bg"),
+                )
+
+            elif isinstance(widget, tk.Toplevel):
+                widget.configure(
+                    bg=theme.get_color("window_bg"),
+                )
+
+            elif isinstance(widget, tk.Canvas):
+                widget.configure(
+                    bg=theme.get_color("canvas_bg"),
+                    highlightbackground=theme.get_color("canvas_border"),
+                )
+
+            elif isinstance(widget, tk.Text):
+                widget.configure(
+                    bg=theme.get_color("code_bg"),
+                    fg=theme.get_color("code_fg"),
+                    insertbackground=theme.get_color("text"),
+                )
+
+            elif isinstance(widget, tk.Frame):
+                widget.configure(
+                    bg=theme.get_color("window_bg"),
+                )
+
+            elif isinstance(widget, tk.Label):
+                widget.configure(
+                    bg=theme.get_color("window_bg"),
+                    fg=theme.get_color("text"),
+                )
+
+            elif isinstance(widget, tk.Scale):
+                widget.configure(
+                    bg=theme.get_color("window_bg"),
+                    fg=theme.get_color("text"),
+                    troughcolor=theme.get_color("panel_bg"),
+                    activebackground=theme.get_color("canvas_border"),
+                    highlightbackground=theme.get_color("window_bg"),
+                )
+
+            elif isinstance(widget, tk.Scrollbar):
+                widget.configure(
+                    bg=theme.get_color("panel_bg"),
+                    troughcolor=theme.get_color("canvas_bg"),
+                    activebackground=theme.get_color("canvas_border"),
+                )
+
+        except tk.TclError:
+            # Beberapa widget mungkin tidak mendukung opsi warna tertentu.
+            pass
+
+        # Terapkan tema secara rekursif pada semua anak widget.
+        try:
+            children = widget.winfo_children()
+        except tk.TclError:
+            children = []
+
+        for child in children:
+            self.__apply_theme(child)
 
     # ------------------------------------------------------------------
     # Data awal
@@ -711,6 +923,11 @@ class App:
         )
         self.__data_size_scale.config(state=data_size_state)
 
+        # Tombol tema juga tidak aktif selama animasi atau Race.
+        self.__btn_toggle_theme.config(
+            state=tk.NORMAL if idle else tk.DISABLED,
+        )
+
         self.__btn_shuffle.config(
             text=(
                 "Bersihkan Grid"
@@ -877,17 +1094,23 @@ class App:
         dialog.title("Mode Race")
         dialog.transient(self.__root)
         dialog.resizable(False, False)
-        dialog.configure(bg="#F8FAFC")
+        dialog.configure(
+            bg=self.__theme.get_color("window_bg"),
+        )
         dialog.grab_set()
 
         tk.Label(
             dialog,
             text="Pilih 2 atau 3 algoritma (Racer 3 boleh kosong):",
-            bg="#F8FAFC",
+            bg=self.__theme.get_color("window_bg"),
+            fg=self.__theme.get_color("text"),
             font=("Segoe UI", 10, "bold"),
         ).pack(padx=14, pady=(12, 6))
 
-        frame = tk.Frame(dialog, bg="#F8FAFC")
+        frame = tk.Frame(
+            dialog,
+            bg=self.__theme.get_color("window_bg"),
+        )
         frame.pack(padx=14, pady=4)
 
         names = list(SORTING_ALGORITHMS)
@@ -898,7 +1121,8 @@ class App:
             tk.Label(
                 frame,
                 text=f"Racer {index + 1}",
-                bg="#F8FAFC",
+                bg=self.__theme.get_color("window_bg"),
+                fg=self.__theme.get_color("text"),
             ).grid(
                 row=index,
                 column=0,
@@ -950,7 +1174,10 @@ class App:
             result["names"] = chosen
             dialog.destroy()
 
-        buttons = tk.Frame(dialog, bg="#F8FAFC")
+        buttons = tk.Frame(
+            dialog,
+            bg=self.__theme.get_color("window_bg"),
+        )
         buttons.pack(
             padx=14,
             pady=(6, 12),
@@ -968,6 +1195,9 @@ class App:
             text="Batal",
             command=dialog.destroy,
         ).pack(side=tk.RIGHT, padx=(0, 6))
+
+        # Pastikan seluruh widget dialog mengikuti tema yang sedang aktif.
+        self.__apply_theme(dialog)
 
         dialog.wait_window()
         return result["names"] or []

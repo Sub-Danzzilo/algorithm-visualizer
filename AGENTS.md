@@ -162,3 +162,16 @@ Catatan perilaku: Mode Race hanya mendukung algoritma sorting karena `start_race
 - Jika jumlah data lebih dari 60, App menampilkan petunjuk bahwa algoritma sorting dengan kompleksitas O(n²), seperti Bubble Sort, Selection Sort, dan Insertion Sort, dapat berjalan lebih lambat.
 - Perubahan jumlah data mereset statistik algoritma aktif, tetapi tidak menghapus riwayat statistik yang sudah tersimpan.
 - Class diagram diperbarui dengan atribut `__data_size`, widget slider dan label jumlah data, serta method `__on_data_size_change(value)`.
+
+**F2 — Dark Mode**
+
+- Sistem tema menggunakan kelas abstrak `Theme` sebagai dasar untuk `LightTheme` dan `DarkTheme`.
+- Setiap tema menyediakan palet warna melalui method `_palette()`, mengambil warna berdasarkan peran melalui `get_color(role)`, dan menyediakan nama tema melalui `get_name()`.
+- Method `get_color(role)` menghasilkan `KeyError` dengan pesan yang jelas jika peran warna tidak ditemukan.
+- `Visualizer` menggunakan objek `Theme` melalui method `set_theme(theme)` untuk mengatur warna canvas, grid, batang sorting, informasi Race, dan pesan hasil pencarian.
+- `ArrayBar` tetap tidak bergantung pada tkinter. Warna batang diberikan oleh `Visualizer` melalui `set_color()`.
+- App menyediakan tombol **Mode Gelap** dan **Mode Terang** untuk mengganti tema. Penggantian tema hanya dapat dilakukan ketika animasi tidak berjalan.
+- Perubahan tema diterapkan pada widget Tkinter, termasuk toolbar, canvas, panel kode, teks, dan dialog pemilihan algoritma Race.
+- Tema awal aplikasi adalah Light Mode. Penggantian tema tidak mengubah data, algoritma aktif, maupun hasil pengurutan.
+- Pengujian tema terdapat di `tests/test_grid_dan_tema.py`, meliputi kelengkapan peran warna dan penanganan peran warna yang tidak dikenal.
+- Class diagram diperbarui dengan kelas `Theme`, `LightTheme`, `DarkTheme`, serta relasinya dengan `App`, `Visualizer`, dan `CodePanel`.
