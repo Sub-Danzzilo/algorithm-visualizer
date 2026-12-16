@@ -18,9 +18,9 @@ abstract class Algorithm {
   # _count_step() : void
   # _event(event : tuple) : tuple
   + {abstract} run(data) : Generator
-    {static} # _LINE_BY_EVENT : dict
-    {abstract} + get_code_lines() : list
-    + get_line_for(event : tuple) : int | None
+  {static} # _LINE_BY_EVENT : dict
+  {abstract} + get_code_lines() : list
+  + get_line_for(event : tuple) : int | None
 }
 
 abstract class SortingAlgorithm {
@@ -116,9 +116,37 @@ class ArrayBar {
   + draw(canvas, x, height, width) : int
 }
 
+' =====================================================
+' SISTEM TEMA (FITUR F2 - DARK MODE)
+' =====================================================
+
+abstract class Theme {
+  + {abstract} _palette() : dict[str, str]
+  + get_color(role : str) : str
+  + get_name() : str
+}
+
+class LightTheme {
+  + _palette() : dict[str, str]
+  + get_name() : str
+}
+
+class DarkTheme {
+  + _palette() : dict[str, str]
+  + get_name() : str
+}
+
+Theme <|-- LightTheme
+Theme <|-- DarkTheme
+
+' =====================================================
+' VISUALIZER
+' =====================================================
+
 class Visualizer {
   - __canvas : Canvas
   - __root : Tk
+  - __theme : Theme
   - __speed : int
   - __generator : Generator
   - __after_id : str
@@ -128,6 +156,7 @@ class Visualizer {
   - __on_step : Callable
   - __on_finish : Callable
   - __race : RaceController
+  + set_theme(theme : Theme) : void
   + draw_bars(data : list) : void
   + draw_grid(grid : Grid) : void
   + draw_race(controller : RaceController) : void
@@ -174,6 +203,10 @@ class StatsManager {
   + export_csv(path : str = None) : str
 }
 
+' =====================================================
+' APP
+' =====================================================
+
 class App {
   - __root : Tk
   - __canvas : Canvas
@@ -181,6 +214,7 @@ class App {
   - __stats : StatsManager
   - __current_algo : Algorithm
   - __race : RaceController
+  - __theme : Theme
   - __mode : str
   - __data : list
   - __data_size : int
@@ -195,6 +229,7 @@ class App {
   - __btn_random_walls : Button
   - __density_scale : Scale
   - __density_var : StringVar
+  - __btn_toggle_theme : Button
   + run_app() : void
   - __build_ui() : void
   - __on_start() : void
@@ -202,6 +237,7 @@ class App {
   - __on_reset() : void
   - __on_select_algorithm() : void
   - __on_mode_change() : void
+  - __on_toggle_theme() : void
   - __on_shuffle() : void
   - __on_random_walls() : void
   - __on_density_change(value : str) : void
@@ -222,6 +258,10 @@ class CodePanel {
   + clear() : void
 }
 
+' =====================================================
+' RELASI ANTAR CLASS
+' =====================================================
+
 Algorithm <|-- SortingAlgorithm
 Algorithm <|-- PathfindingAlgorithm
 SortingAlgorithm <|-- BubbleSort
@@ -238,14 +278,19 @@ Grid "1" *-- "many" GridCell : contains
 Visualizer "1" o-- "many" ArrayBar : draws
 Visualizer ..> Grid : draws
 Visualizer ..> RaceController : draws
+Visualizer ..> Theme : uses colors
+
 App "1" *-- "1" Visualizer
 App "1" *-- "1" StatsManager
 App "1" o-- "0..1" RaceController
+App "1" --> "1" Theme : uses active theme
 App --> Algorithm : uses (polymorphism)
+
 RaceController "1" o-- "2..3" Algorithm
 StatsManager ..> Algorithm : records
 PathfindingAlgorithm ..> Grid : uses
 
 App *-- CodePanel
+CodePanel ..> Theme : uses colors
 
 @enduml

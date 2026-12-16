@@ -16,17 +16,7 @@ from models.array_bar import (
     ArrayBar,
 )
 from models.grid import Grid
-
-GRID_FILL = {
-    "empty": "#FFFFFF",
-    "wall": "#37474F",
-    "start": "#2ECC71",
-    "end": "#E74C3C",
-    "frontier": "#AED6F1",
-    "visited": "#4F8EF7",
-    "path": "#F2C037",
-}
-GRID_OUTLINE = "#CBD5E1"
+from ui.theme import LightTheme, Theme
 
 
 class Visualizer:
@@ -36,6 +26,7 @@ class Visualizer:
         """Simpan canvas/root dan siapkan seluruh state animasi."""
         self.__canvas = canvas
         self.__root = root
+        self.__theme: Theme = LightTheme()
         self.__speed = 40
         self.__generator: Optional[Generator] = None
         self.__after_id: Optional[str] = None
@@ -71,6 +62,20 @@ class Visualizer:
             "path": self.__handle_path,
             "no_path": self.__handle_no_path,
         }
+
+    # ------------------------------------------------------------------
+    # Pengaturan tema
+    # ------------------------------------------------------------------
+    def set_theme(self, theme: Theme) -> None:
+        """Ganti tema aktif dan gambar ulang tampilan jika tidak beranimasi."""
+        self.__theme = theme
+
+        if self.__generator is None and self.__race is None:
+            self.redraw()
+
+    def get_theme(self) -> Theme:
+        """Kembalikan tema yang sedang digunakan."""
+        return self.__theme
 
     # ------------------------------------------------------------------
     # Utilitas canvas
@@ -125,7 +130,10 @@ class Visualizer:
         self.__grid_geometry = None
         self.__race_panels = []
         self.__initial_data = list(data)
-        self.__bars = [ArrayBar(value) for value in data]
+        self.__bars = [
+            ArrayBar(value, self.__theme.get_color("bar_default"))
+            for value in data
+        ]
         self.__bar_items = []
         self.__sorted_indices = set()
         self.__highlighted = []
@@ -134,17 +142,28 @@ class Visualizer:
     def __layout_bars(self) -> None:
         """Hitung geometri dan gambar ulang batang tanpa mengubah nilainya."""
         self.__canvas.delete("all")
+        self.__canvas.configure(
+            background=self.__theme.get_color("canvas_bg"),
+        )
+
         if not self.__bars:
             return
+
         width = self.__canvas_width()
         self.__slot = width / len(self.__bars)
         self.__bar_width = max(1, int(self.__slot * 0.78))
         self.__layout_height = self.__canvas_height()
         self.__plot_height = max(1, self.__layout_height - 20)
-        self.__max_value = max((bar.get_value() for bar in self.__bars), default=0)
+        self.__max_value = max(
+            (bar.get_value() for bar in self.__bars),
+            default=0,
+        )
+
         if self.__max_value <= 0:
             self.__max_value = 1
+
         self.__bar_items = []
+
         for index, bar in enumerate(self.__bars):
             item = bar.draw(
                 self.__canvas,
@@ -168,22 +187,39 @@ class Visualizer:
         """Kembalikan koordinat kotak batang ``(x0, y0, x1, y1)``."""
         bar_height = self.__bar_pixel_height(index)
         x0 = self.__bar_x(index)
-        return x0, self.__layout_height - bar_height, x0 + self.__bar_width, self.__layout_height
+        return (
+            x0,
+            self.__layout_height - bar_height,
+            x0 + self.__bar_width,
+            self.__layout_height,
+        )
 
     def __update_bar(self, index: int) -> None:
         """Perbarui koordinat dan warna satu item batang tanpa membuat ulang."""
         if not 0 <= index < len(self.__bar_items):
             return
-        self.__canvas.coords(self.__bar_items[index], *self.__bar_box(index))
-        self.__canvas.itemconfig(self.__bar_items[index], fill=self.__bars[index].get_color())
+
+        self.__canvas.coords(
+            self.__bar_items[index],
+            *self.__bar_box(index),
+        )
+        self.__canvas.itemconfig(
+            self.__bar_items[index],
+            fill=self.__bars[index].get_color(),
+        )
 
     def __clear_highlights(self) -> None:
         """Kembalikan warna batang yang sedang disorot ke warna dasarnya."""
         for index in self.__highlighted:
             if 0 <= index < len(self.__bars):
-                color = SORTED_COLOR if index in self.__sorted_indices else DEFAULT_COLOR
+                color = (
+                    SORTED_COLOR
+                    if index in self.__sorted_indices
+                    else self.__theme.get_color("bar_default")
+                )
                 self.__bars[index].set_color(color)
                 self.__update_bar(index)
+
         self.__highlighted = []
 
     # ------------------------------------------------------------------
@@ -198,37 +234,86 @@ class Visualizer:
         self.__grid = grid
         self.__render_grid()
 
+    def __get_grid_color(self, state: str) -> str:
+        """Ambil warna grid berdasarkan state sel dan tema aktif."""
+        colors = {
+            "empty": "grid_empty",
+            "wall": "grid_wall",
+            "start": None,
+            "end": None,
+            "frontier": None,
+            "visited": None,
+            "path": None,
+        }
+
+        semantic_colors = {
+            "start": "#2ECC71",
+            "end": "#E74C3C",
+            "frontier": "#AED6F1",
+            "visited": "#4F8EF7",
+            "path": "#F2C037",
+        }
+
+        role = colors.get(state)
+
+        if role is not None:
+            return self.__theme.get_color(role)
+
+        return semantic_colors.get(
+            state,
+            self.__theme.get_color("grid_empty"),
+        )
+
     def __render_grid(self) -> None:
         """Gambar ulang grid tersimpan berdasarkan state sel saat ini."""
         if self.__grid is None:
             return
+
         self.__canvas.delete("all")
+        self.__canvas.configure(
+            background=self.__theme.get_color("canvas_bg"),
+        )
+
         width = self.__canvas_width()
         height = self.__canvas_height()
         margin = 16
         rows = self.__grid.get_rows()
         cols = self.__grid.get_cols()
-        cell = max(4, min((width - 2 * margin) // cols, (height - 2 * margin) // rows))
+
+        cell = max(
+            4,
+            min(
+                (width - 2 * margin) // cols,
+                (height - 2 * margin) // rows,
+            ),
+        )
+
         origin_x = (width - cell * cols) // 2
         origin_y = (height - cell * rows) // 2
         self.__grid_geometry = (cell, origin_x, origin_y)
         self.__grid_items = []
+
         for row in range(rows):
             row_items = []
+
             for col in range(cols):
                 grid_cell = self.__grid.get_cell(row, col)
                 x0 = origin_x + col * cell
                 y0 = origin_y + row * cell
+
                 item = self.__canvas.create_rectangle(
                     x0,
                     y0,
                     x0 + cell,
                     y0 + cell,
-                    fill=GRID_FILL.get(grid_cell.get_state(), "#FFFFFF"),
-                    outline=GRID_OUTLINE,
+                    fill=self.__get_grid_color(grid_cell.get_state()),
+                    outline=self.__theme.get_color("grid_outline"),
                 )
+
                 row_items.append(item)
+
             self.__grid_items.append(row_items)
+
         if self.__no_path_visible:
             self.__draw_no_path_notice()
 
@@ -257,8 +342,8 @@ class Visualizer:
 
         self.__canvas.itemconfig(
             item,
-            fill=GRID_FILL.get(state, "#FFFFFF"),
-            outline=GRID_OUTLINE,
+            fill=self.__get_grid_color(state),
+            outline=self.__theme.get_color("grid_outline"),
         )
 
     def redraw(self) -> None:
@@ -267,44 +352,64 @@ class Visualizer:
             self.__layout_bars()
         elif self.__grid is not None:
             self.__render_grid()
+        else:
+            self.__canvas.configure(
+                background=self.__theme.get_color("canvas_bg"),
+            )
 
     def cell_from_point(self, x: float, y: float) -> Optional[tuple]:
         """Terjemahkan koordinat piksel canvas menjadi ``(row, col)`` grid."""
         if self.__grid is None or self.__grid_geometry is None:
             return None
+
         cell, origin_x, origin_y = self.__grid_geometry
         col = int((x - origin_x) // cell)
         row = int((y - origin_y) // cell)
+
         if self.__grid.in_bounds(row, col):
             return row, col
+
         return None
 
     def __paint_cell(self, position: tuple, state: str) -> None:
         """Ubah state satu sel dan warnanya di canvas."""
         if self.__grid is None:
             return
+
         row, col = position
+
         if not self.__grid.in_bounds(row, col):
             return
+
         cell = self.__grid.get_cell(row, col)
         cell.set_state(state)
-        self.__canvas.itemconfig(self.__grid_items[row][col], fill=GRID_FILL[state])
+
+        self.__canvas.itemconfig(
+            self.__grid_items[row][col],
+            fill=self.__get_grid_color(state),
+            outline=self.__theme.get_color("grid_outline"),
+        )
 
     def __restore_endpoints(self) -> None:
         """Kembalikan warna sel Start dan End setelah pencarian selesai."""
         if self.__grid is None:
             return
+
         endpoints = (
             (self.__grid.get_start(), "start"),
             (self.__grid.get_end(), "end"),
         )
+
         for cell, state in endpoints:
             if cell is None:
                 continue
+
             cell.set_state(state)
+
             self.__canvas.itemconfig(
                 self.__grid_items[cell.get_row()][cell.get_col()],
-                fill=GRID_FILL[state],
+                fill=self.__get_grid_color(state),
+                outline=self.__theme.get_color("grid_outline"),
             )
 
     # ------------------------------------------------------------------
@@ -314,7 +419,9 @@ class Visualizer:
         """Warnai dua batang yang sedang dibandingkan dengan kuning."""
         if not self.__bars:
             return
+
         self.__clear_highlights()
+
         for index in (event[1], event[2]):
             if 0 <= index < len(self.__bars):
                 self.__bars[index].set_color(COMPARE_COLOR)
@@ -325,11 +432,21 @@ class Visualizer:
         """Tukar posisi dua batang dan warnai merah sesaat."""
         if not self.__bars:
             return
+
         first, second = event[1], event[2]
-        if not (0 <= first < len(self.__bars) and 0 <= second < len(self.__bars)):
+
+        if not (
+            0 <= first < len(self.__bars)
+            and 0 <= second < len(self.__bars)
+        ):
             return
+
         self.__clear_highlights()
-        self.__bars[first], self.__bars[second] = self.__bars[second], self.__bars[first]
+        self.__bars[first], self.__bars[second] = (
+            self.__bars[second],
+            self.__bars[first],
+        )
+
         for index in (first, second):
             self.__bars[index].set_color(SWAP_COLOR)
             self.__update_bar(index)
@@ -339,9 +456,12 @@ class Visualizer:
         """Timpa nilai satu batang (Merge Sort) dan warnai merah."""
         if not self.__bars:
             return
+
         index, value = event[1], event[2]
+
         if not 0 <= index < len(self.__bars):
             return
+
         self.__clear_highlights()
         self.__bars[index].set_value(value)
         self.__bars[index].set_color(SWAP_COLOR)
@@ -352,9 +472,12 @@ class Visualizer:
         """Tandai satu batang sebagai sudah berada di posisi final."""
         if not self.__bars:
             return
+
         index = event[1]
+
         if not 0 <= index < len(self.__bars):
             return
+
         self.__clear_highlights()
         self.__sorted_indices.add(index)
         self.__bars[index].set_color(SORTED_COLOR)
@@ -367,6 +490,7 @@ class Visualizer:
                 self.__sorted_indices.add(index)
                 self.__bars[index].set_color(SORTED_COLOR)
                 self.__update_bar(index)
+
             self.__highlighted = []
         else:
             self.__restore_endpoints()
@@ -386,19 +510,30 @@ class Visualizer:
         """Warnai sel jalur akhir, kecuali penanda Start dan End."""
         if self.__grid is None:
             return
+
         position = event[1]
         start = self.__grid.get_start()
         end = self.__grid.get_end()
-        if start is not None and (start.get_row(), start.get_col()) == position:
+
+        if start is not None and (
+            start.get_row(),
+            start.get_col(),
+        ) == position:
             return
-        if end is not None and (end.get_row(), end.get_col()) == position:
+
+        if end is not None and (
+            end.get_row(),
+            end.get_col(),
+        ) == position:
             return
+
         self.__paint_cell(position, "path")
 
     def __handle_no_path(self, event: tuple) -> None:
         """Tampilkan keterangan bahwa tujuan tidak dapat dijangkau."""
         if self.__grid is None:
             return
+
         self.__no_path_visible = True
         self.__draw_no_path_notice()
 
@@ -408,7 +543,7 @@ class Visualizer:
             self.__canvas_width() // 2,
             24,
             text="Tidak ada jalur ke tujuan",
-            fill="#B91C1C",
+            fill=self.__theme.get_color("error_text"),
             font=("Segoe UI", 13, "bold"),
         )
 
@@ -429,29 +564,41 @@ class Visualizer:
         """Ambil satu event, gambar, lalu jadwalkan langkah berikutnya."""
         if self.__paused or self.__generator is None:
             return
+
         started = time.perf_counter()
+
         try:
             event = next(self.__generator)
         except StopIteration:
             self.__finish(self.__elapsed)
             return
+
         self.__elapsed += time.perf_counter() - started
         self.__dispatch(event)
+
         if self.__on_event is not None:
             self.__on_event(event)
+
         if self.__on_step is not None:
             self.__on_step()
+
         if event[0] == "done":
             # Kontrak menyebut done selalu event terakhir; selesaikan langsung.
             self.__finish(self.__elapsed)
             return
-        self.__after_id = self.__root.after(self.__speed, self.animate_step)
+
+        self.__after_id = self.__root.after(
+            self.__speed,
+            self.animate_step,
+        )
 
     def __dispatch(self, event: tuple) -> None:
         """Teruskan event ke handler yang sesuai lewat dictionary."""
         if not event:
             return
+
         handler = self.__handlers.get(event[0])
+
         if handler is not None:
             handler(event)
 
@@ -459,6 +606,7 @@ class Visualizer:
         """Akhiri animasi dan panggil callback penyelesaian."""
         self.__generator = None
         self.__after_id = None
+
         if self.__on_finish is not None:
             self.__on_finish(payload)
 
@@ -468,12 +616,14 @@ class Visualizer:
             delay = int(value)
         except (TypeError, ValueError):
             return
+
         self.__speed = max(1, min(1000, delay))
 
     def pause(self) -> None:
         """Hentikan penjadwalan animasi tanpa membuang generator."""
         if self.__generator is None and self.__race is None:
             return
+
         self.__paused = True
         self.__cancel_after()
 
@@ -481,11 +631,19 @@ class Visualizer:
         """Lanjutkan animasi yang sebelumnya dijeda."""
         if not self.__paused:
             return
+
         self.__paused = False
+
         if self.__generator is not None:
-            self.__after_id = self.__root.after(self.__speed, self.animate_step)
+            self.__after_id = self.__root.after(
+                self.__speed,
+                self.animate_step,
+            )
         elif self.__race is not None:
-            self.__after_id = self.__root.after(self.__speed, self.__animate_race_step)
+            self.__after_id = self.__root.after(
+                self.__speed,
+                self.__animate_race_step,
+            )
 
     def is_paused(self) -> bool:
         """Kembalikan True bila animasi sedang dijeda."""
@@ -496,6 +654,7 @@ class Visualizer:
         self.__stop_animation()
         self.__sorted_indices = set()
         self.__highlighted = []
+
         if self.__grid is not None:
             self.__grid.clear_search()
             self.draw_grid(self.__grid)
@@ -503,6 +662,9 @@ class Visualizer:
             self.draw_bars(self.__initial_data)
         else:
             self.__canvas.delete("all")
+            self.__canvas.configure(
+                background=self.__theme.get_color("canvas_bg"),
+            )
             self.__bars = []
             self.__bar_items = []
 
@@ -535,52 +697,81 @@ class Visualizer:
         self.__grid_geometry = None
         self.__race_panels = []
         self.__canvas.delete("all")
+        self.__canvas.configure(
+            background=self.__theme.get_color("canvas_bg"),
+        )
+
         racers = controller.get_racers()
         datasets = controller.get_datasets()
+
         if not racers or not datasets:
             return
+
         width = self.__canvas_width()
         height = self.__canvas_height()
         panel_width = width / len(racers)
         top = 40
         bottom = height - 48
+
         for index, (algo, dataset) in enumerate(zip(racers, datasets)):
             panel_x = index * panel_width
+
             if index > 0:
-                self.__canvas.create_line(panel_x, 8, panel_x, height - 8, fill="#CBD5E1")
+                self.__canvas.create_line(
+                    panel_x,
+                    8,
+                    panel_x,
+                    height - 8,
+                    fill=self.__theme.get_color("canvas_border"),
+                )
+
             label = self.__canvas.create_text(
                 panel_x + panel_width / 2,
                 18,
                 text=algo.get_name(),
                 font=("Segoe UI", 10, "bold"),
-                fill="#1E293B",
+                fill=self.__theme.get_color("race_title"),
             )
+
             count = max(len(dataset), 1)
             slot = (panel_width - 24) / count
             bar_width = max(1, int(slot * 0.75))
             max_value = max(dataset, default=0) or 1
             rects = []
             positions = []
+
             for bar_index, value in enumerate(dataset):
-                x = panel_x + 12 + bar_index * slot + (slot - bar_width) / 2
-                bar_height = max(1, int(value / max_value * (bottom - top)))
+                x = (
+                    panel_x
+                    + 12
+                    + bar_index * slot
+                    + (slot - bar_width) / 2
+                )
+                bar_height = max(
+                    1,
+                    int(value / max_value * (bottom - top)),
+                )
+
                 rect = self.__canvas.create_rectangle(
                     x,
                     bottom - bar_height,
                     x + bar_width,
                     bottom,
-                    fill=DEFAULT_COLOR,
+                    fill=self.__theme.get_color("bar_default"),
                     outline="",
                 )
+
                 rects.append(rect)
                 positions.append(x)
+
             info = self.__canvas.create_text(
                 panel_x + panel_width / 2,
                 height - 22,
                 text="0 langkah | 0.000 s",
                 font=("Segoe UI", 9),
-                fill="#475569",
+                fill=self.__theme.get_color("race_info"),
             )
+
             self.__race_panels.append(
                 {
                     "rects": rects,
@@ -600,40 +791,60 @@ class Visualizer:
         self.draw_race(controller)
         self.__race = controller
         self.__paused = False
-        self.__after_id = self.__root.after(self.__speed, self.__animate_race_step)
+        self.__after_id = self.__root.after(
+            self.__speed,
+            self.__animate_race_step,
+        )
 
     def __animate_race_step(self) -> None:
         """Minta satu snapshot langkah dari RaceController lalu gambar."""
         if self.__paused or self.__race is None:
             return
+
         snapshot = self.__race.step()
         self.__update_race(snapshot)
+
         if self.__on_step is not None:
             self.__on_step()
+
         if self.__race.is_finished():
             self.__race = None
             self.__after_id = None
+
             if self.__on_finish is not None:
                 self.__on_finish(snapshot)
+
             return
-        self.__after_id = self.__root.after(self.__speed, self.__animate_race_step)
+
+        self.__after_id = self.__root.after(
+            self.__speed,
+            self.__animate_race_step,
+        )
 
     def __update_race(self, snapshot: dict) -> None:
         """Perbarui batang dan keterangan setiap panel dari snapshot controller."""
         entries = snapshot.get("racers", [])
         winner = snapshot.get("winner")
+
         for panel, entry in zip(self.__race_panels, entries):
             data = entry["data"]
             colors = self.__race_event_colors(data, entry["event"])
+
             for index, rect in enumerate(panel["rects"]):
                 if index >= len(data):
                     break
+
                 value = data[index]
                 bar_height = max(
                     1,
-                    int(value / panel["max_value"] * (panel["bottom"] - panel["top"])),
+                    int(
+                        value
+                        / panel["max_value"]
+                        * (panel["bottom"] - panel["top"])
+                    ),
                 )
                 x = panel["positions"][index]
+
                 self.__canvas.coords(
                     rect,
                     x,
@@ -642,34 +853,54 @@ class Visualizer:
                     panel["bottom"],
                 )
                 self.__canvas.itemconfig(rect, fill=colors[index])
+
             text = f"{entry['steps']} langkah | {entry['elapsed']:.3f} s"
             is_winner = winner is not None and winner is entry["algorithm"]
+
             if is_winner:
                 text += " | PEMENANG"
-                self.__canvas.itemconfig(panel["label"], text=f"{panel['name']} (Pemenang)")
+                self.__canvas.itemconfig(
+                    panel["label"],
+                    text=f"{panel['name']} (Pemenang)",
+                )
+
             self.__canvas.itemconfig(
                 panel["info"],
                 text=text,
-                fill="#B45309" if is_winner else "#475569",
+                fill=(
+                    self.__theme.get_color("race_winner")
+                    if is_winner
+                    else self.__theme.get_color("race_info")
+                ),
             )
 
     def __race_event_colors(self, data: list, event) -> list:
         """Tentukan warna batang panel race dari event terakhir racer."""
-        colors = [DEFAULT_COLOR] * len(data)
+        colors = [
+            self.__theme.get_color("bar_default")
+        ] * len(data)
+
         if not event:
             return colors
+
         kind = event[0]
+
         if kind in ("compare", "swap") and len(event) >= 3:
             color = COMPARE_COLOR if kind == "compare" else SWAP_COLOR
+
             for index in (event[1], event[2]):
                 if 0 <= index < len(colors):
                     colors[index] = color
+
         elif kind == "overwrite" and len(event) >= 2:
             if 0 <= event[1] < len(colors):
                 colors[event[1]] = SWAP_COLOR
+
         elif kind == "sorted" and len(event) >= 2:
             if 0 <= event[1] < len(colors):
                 colors[event[1]] = SORTED_COLOR
+
         elif kind == "done":
             colors = [SORTED_COLOR] * len(data)
+
         return colors
